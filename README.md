@@ -13,8 +13,8 @@ with ward-wise and ICU-wise compliance sheets, a monthly report and Excel export
 - `firestore.rules` — paste into Firebase console → Firestore → Rules.
 - `.github/workflows/build.yml` — on every push to `main`, deploys `www/` to GitHub Pages and builds
   the Android APK with Capacitor, published as a release.
-- `signing/hhaudit.jks.enc` — the APK signing key, encrypted. The build decrypts it with the
-  `APK_KEY_PASS` repository secret; without that secret the APK is signed with a temporary debug key.
+- `signing/` — the APK signing key, encrypted with the `APK_KEY_PASS` repository secret. The first
+  build with that secret creates the key; without the secret the APK uses a temporary debug key.
 
 ## Adding users
 Firebase console → Authentication → Users → Add user (email + password).

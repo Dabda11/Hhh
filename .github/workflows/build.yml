@@ -69,6 +69,18 @@ jobs:
           cd android
           chmod +x gradlew
           if [ -n "$KEY_PASS" ]; then
+            if [ ! -f ../signing/hhaudit.jks.enc ]; then
+              # First signed build: create the app's permanent signing key and keep it, encrypted, in the repo.
+              keytool -genkeypair -keystore "$RUNNER_TEMP/hhaudit.jks" -storetype PKCS12 -alias hhaudit \
+                -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KEY_PASS" -keypass "$KEY_PASS" \
+                -dname "CN=HH Audit, OU=Infection Control, C=IN"
+              openssl enc -aes-256-cbc -pbkdf2 -salt -in "$RUNNER_TEMP/hhaudit.jks" -out ../signing/hhaudit.jks.enc -pass env:KEY_PASS
+              git -C .. config user.name "github-actions[bot]"
+              git -C .. config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git -C .. add signing/hhaudit.jks.enc
+              git -C .. commit -m "Add encrypted APK signing key [skip ci]"
+              git -C .. push
+            fi
             openssl enc -d -aes-256-cbc -pbkdf2 -in ../signing/hhaudit.jks.enc -out "$RUNNER_TEMP/hhaudit.jks" -pass env:KEY_PASS
             ./gradlew --no-daemon assembleRelease \
               -Pandroid.injected.signing.store.file="$RUNNER_TEMP/hhaudit.jks" \
@@ -80,7 +92,7 @@ jobs:
           else
             ./gradlew --no-daemon assembleDebug
             cp app/build/outputs/apk/debug/app-debug.apk ../HH-Audit.apk
-            echo "SIGNED=debug key (add the APK_KEY_PASS secret for the release key)" >> "$GITHUB_ENV"
+            echo "SIGNED=temporary debug key (add the APK_KEY_PASS secret for the permanent key)" >> "$GITHUB_ENV"
           fi
 
       - uses: actions/upload-artifact@v4
