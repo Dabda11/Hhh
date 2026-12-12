@@ -1,0 +1,14 @@
+{
+  "appId": "com.dabda11.hhaudit",
+  "appName": "HH Audit",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#00505b"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "hh-audit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hand Hygiene Audit app: web app (GitHub Pages) and Android APK (Capacitor)",
+  "scripts": {
+    "android:add": "cap add android",
+    "android:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/share": "8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "3.0.5",
+    "@capacitor/cli": "8.7.1"
+  }
+}

@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hand Hygiene Audit</title>
+<meta name="theme-color" content="#00505b">
+<meta name="description" content="Hand hygiene audit app for the infection control team">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HH Audit">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical and calm; a working tool for infection control nurses on ward rounds
+   IDEA: the paper WHO observation sheet: 25 numbered boxes per form that fill in as you tap
+   PICTURE: the live 25-box form on Audit; ward rows of complete/partial/missed bars on Dashboard
+   COLOUR+TYPE: white and ink under a deep sanitiser-teal band; teal complete, amber partial, red missed; Public Sans 800 + 400
+   LAYOUT: teal header band with tabs, one column up to 920px, big tap targets for one-handed use on rounds */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1316);--ink:light-dark(#0f1d24,#e6eef0);--grey:light-dark(#566770,#97a7ae);--line:light-dark(#e1e8eb,#24333a);--soft:light-dark(#f1f6f7,#142026);--edge:light-dark(#b7c5cb,#3b4b53);--band:light-dark(#00505b,#0b3238);--c:light-dark(#00737e,#35bac6);--p:light-dark(#c47f00,#f2b43c);--m:light-dark(#c81e35,#ff6075);--cs:light-dark(#dff1f2,#0f2e33);--ps:light-dark(#fcefd4,#33280e);--ms:light-dark(#fbe2e5,#3a1219)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1{font-weight:800;font-size:clamp(28px,6vw,40px);line-height:1.05;margin:8px 0 8px;text-wrap:balance}
+h2{font-weight:800;font-size:19px;line-height:1.25;margin:34px 0 10px}
+.hint{color:var(--grey);margin:0 0 14px;max-width:65ch}.fine{color:var(--grey);font-size:13px;margin:0}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:6px;padding:9px 11px;min-height:44px;width:100%}
+label{display:grid;gap:5px;font-size:14px;font-weight:600}
+:focus-visible{outline:3px solid var(--p);outline-offset:2px}
+.btn{font-family:inherit;font-weight:600;font-size:15px;min-height:44px;padding:0 16px;border-radius:6px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--band);border-color:var(--band);color:#fff}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.btn:disabled,button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}
+.scroll{overflow-x:auto}
+main{max-width:920px;margin:0 auto;padding:16px max(4vw,14px) 96px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.band{background:var(--band);color:#fff;position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top)}
+.hd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px max(4vw,14px) 2px;max-width:1240px;margin:0 auto}
+.brand b{display:block;font-weight:800;font-size:21px;line-height:1.1}
+.brand span{display:block;font-size:13px;opacity:.85}
+.mon{display:flex;align-items:center;gap:4px}
+.mon input{width:auto;min-height:40px;padding:5px 8px;background:transparent;color:#fff;border-color:rgba(255,255,255,.5);color-scheme:dark}
+.mon button{width:40px;height:40px;border:1px solid rgba(255,255,255,.5);border-radius:6px;background:transparent;color:#fff;font-size:20px;cursor:pointer}
+.tabs{display:flex;gap:2px;padding:0 max(4vw,14px);overflow-x:auto;scrollbar-width:none;max-width:1240px;margin:0 auto}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 10px;color:rgba(255,255,255,.78);text-decoration:none;font-weight:600;font-size:15px;border-bottom:4px solid transparent}
+.tabs a[aria-current=page]{color:#fff;border-color:#fff}
+.acct{min-height:40px;padding:0 12px;border:1px solid rgba(255,255,255,.5);border-radius:99px;background:transparent;color:#fff;font:600 13px "Public Sans",system-ui,sans-serif;cursor:pointer;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#login{position:fixed;inset:0;z-index:20;background:var(--band);color:#fff;display:grid;place-items:center;padding:24px max(6vw,18px)}#login form{width:100%;max-width:380px;display:grid;gap:14px}#login h1{margin:0 0 4px}#login p{margin:0;opacity:.85}#login label{color:#fff}#login input{background:#fff;color:#0f1d24;border:0}#login .btn{background:#fff;color:#00505b;border-color:#fff;min-height:50px;font-size:17px}#login .lnk{background:none;border:0;color:#fff;text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;justify-self:start;min-height:44px}#lErr{min-height:22px;color:#ffd7dc;font-weight:600;font-size:14px}
+.note{background:var(--ps);color:var(--ink);padding:9px max(4vw,14px);font-size:14px}
+@media(max-width:600px){.band{position:static}html{scroll-padding-top:12px}}
+</style>
+<div class="band">
+  <header class="hd">
+    <div class="brand"><b>Hand Hygiene Audit</b><span id="hosp">AIIMS Nagpur · Hospital Infection Control Committee</span></div>
+    <div class="mon"><button type="button" id="mPrev" aria-label="Previous month">‹</button><input type="month" id="month" aria-label="Month"><button type="button" id="mNext" aria-label="Next month">›</button></div>
+    <button type="button" class="acct" id="acctB" hidden aria-label="Account"></button>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="Sections"><a href="#audit">Audit</a><a href="#dashboard">Dashboard</a><a href="#monthly">Monthly report</a><a href="#report">Ward/ICU sheet</a><a href="#forms">Forms</a><a href="#training">Training</a><a href="#setup">Setup</a></nav>
+</div>
+<div id="note" class="note" role="status" hidden></div>
+<section id="login" hidden>
+  <form id="lF" autocomplete="on">
+    <div><h1>Hand Hygiene Audit</h1><p>Sign in with the email and password given by the infection control office.</p></div>
+    <label>Email<input type="email" name="email" autocomplete="username" required inputmode="email"></label>
+    <label>Password<input type="password" name="pw" autocomplete="current-password" required></label>
+    <div id="lErr" role="status"></div>
+    <button class="btn" id="lBtn">Sign in</button>
+    <button type="button" class="lnk" id="lReset">Forgot password? Send a reset email</button>
+  </form>
+</section>
+<main>
+
+<style>
+.f3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.edit{background:var(--ps);border-radius:6px;padding:10px 12px;margin:10px 0;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0 8px}
+.slot{position:relative;min-height:46px;border:1.5px dashed var(--edge);border-radius:6px;background:var(--bg);color:var(--grey);font-weight:600;font-size:12px;line-height:1;font-family:inherit;padding:4px 6px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
+.slot:disabled{opacity:1;cursor:default}
+.slot b{font-size:16px;color:var(--ink);font-weight:800}
+.slot em{position:absolute;right:6px;top:5px;font-style:normal;font-weight:800;font-size:12px}
+.slot.c{background:var(--cs);border:1.5px solid var(--c)}.slot.c em{color:var(--c)}
+.slot.pc{background:var(--ps);border:1.5px solid var(--p)}.slot.pc em{color:var(--p)}
+.slot.m{background:var(--ms);border:1.5px solid var(--m)}.slot.m em{color:var(--m)}
+.slot.next{border:2px solid var(--ink)}
+.slot.on{outline:3px solid var(--ink);outline-offset:1px}
+.tally{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;font-size:15px;color:var(--grey)}
+.tally b{font-weight:800;font-size:30px;color:var(--ink);font-variant-numeric:tabular-nums}
+.lab{font-size:14px;font-weight:700;margin:16px 0 6px}
+.c5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.c4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.chip{min-height:52px;border:1.5px solid var(--edge);border-radius:8px;background:var(--bg);color:var(--ink);font-family:inherit;font-size:13px;line-height:1.15;padding:5px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+.chip b{font-size:19px;font-weight:800}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.outs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.out{min-height:74px;border-radius:10px;border:2px solid;font-family:inherit;font-weight:800;font-size:22px;line-height:1.05;cursor:pointer;background:var(--bg)}
+.out small{display:block;font-size:13px;font-weight:600;margin-top:3px}
+.out.c{border-color:var(--c);color:var(--c)}.out.pc{border-color:var(--p);color:var(--p)}.out.m{border-color:var(--m);color:var(--m)}
+.out:active{transform:scale(.97)}
+#hint{min-height:22px;color:var(--m);font-weight:600;font-size:14px;margin:8px 0 0}
+.fhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:14px;font-size:14px}
+#sync{color:var(--grey);font-weight:600}#sync.ok{color:var(--c)}#sync.bad{color:var(--m)}
+.opn{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.opn button{min-height:40px;padding:0 12px;border-radius:99px;border:1.5px solid var(--c);background:var(--cs);color:var(--ink);font:600 14px "Public Sans",system-ui,sans-serif;cursor:pointer}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--edge);margin-left:6px;vertical-align:2px}.tag.on{background:var(--ps);border-color:var(--p)}
+@media(max-width:600px){.f3{grid-template-columns:repeat(2,minmax(0,1fr))}.f3 label:last-child{grid-column:1/-1}}
+</style>
+<section class="view" id="v-audit">
+  <h1 id="aT">Audit form</h1>
+  <p class="hint">Every tap is saved online at once, so you can audit a few at a time. Come back later, pick the same ward and your name, and the form carries on. At 25 the form closes and a new blank form starts.</p>
+  <div id="editBan" class="edit" hidden><span></span><button type="button" class="btn" id="editStop">Stop editing</button></div>
+  <div class="f3">
+    <label>Date<input type="date" id="fDate"></label>
+    <label>Ward<select id="fWard"></select></label>
+    <label>Auditor<input id="fAud" list="audList" maxlength="60" placeholder="Your name" autocomplete="off"></label>
+  </div>
+  <div class="opn" id="openF"></div>
+  <div class="fhead"><b id="fNo"></b><span id="sync" role="status"></span></div>
+  <div class="grid" id="grid" aria-label="Observations in this form"></div>
+  <div class="tally" id="tally"></div>
+  <div id="slotBar" class="edit" hidden><span id="slotTxt"></span><button type="button" class="btn" id="slotDel">Remove</button><button type="button" class="btn" id="slotNo">Done</button></div>
+  <div class="lab">Designation</div><div class="c5" id="cD"></div>
+  <div class="lab">HH moment</div><div class="c5" id="cM"></div>
+  <div class="lab">Action and glove <span class="fine">(not needed when missed)</span></div><div class="c4" id="cAG"></div>
+  <div class="outs">
+    <button type="button" class="out c" data-o="C">C<small>Complete</small></button>
+    <button type="button" class="out pc" data-o="PC">PC<small>Partial</small></button>
+    <button type="button" class="out m" data-o="M">M<small>Missed</small></button>
+  </div>
+  <p id="hint" role="status"></p>
+  <div class="actions"><button type="button" class="btn" id="undo">Undo last</button><button type="button" class="btn needw" id="finF">Finish form now</button><button type="button" class="btn" id="clearF">Discard form</button></div>
+</section>
+
+<style>
+.find{font-size:18px;max-width:60ch;margin:0 0 16px}
+.ready{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--cs);border-left:5px solid var(--c);border-radius:6px;padding:12px 14px;margin:4px 0 14px}.ready b{display:block;font-size:17px}.ready span{display:block;font-size:14px;color:var(--grey);max-width:52ch}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:3px solid var(--ink)}
+.kpi{padding:12px 12px 12px 0;border-bottom:1px solid var(--line)}
+.kpi span{display:block;font-size:13px;font-weight:700;color:var(--grey)}
+.kpi b{display:block;font-weight:800;font-size:clamp(28px,6vw,42px);line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi small{display:block;font-size:13px;color:var(--grey)}
+.kpi small.bad{color:var(--m);font-weight:600}.kpi small.good{color:var(--c);font-weight:600}
+.sb{display:flex;height:12px;border-radius:2px;overflow:hidden;background:var(--soft)}
+.sb i{display:block;height:100%}.sb .c{background:var(--c)}.sb .p{background:var(--p)}.sb .m{background:var(--m)}
+.big .sb{height:22px;margin-top:14px}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--grey);margin:8px 0 0}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.fig{position:relative;height:260px;margin-top:8px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:12px "Public Sans",system-ui,sans-serif;fill:var(--grey)}
+.fig .v{font-weight:800;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:right;font-size:13px;color:var(--grey);font-weight:600;padding:8px 8px;border-bottom:1.5px solid var(--ink);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top;font-variant-numeric:tabular-nums;white-space:nowrap}
+td small{display:block;color:var(--grey);font-size:13px}
+td:first-child{min-width:110px}td:first-child .sb{height:8px;margin-top:6px}
+td.lo{color:var(--m);font-weight:700}
+tr.tot td{font-weight:800;border-top:1.5px solid var(--ink)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px}
+.br{display:grid;grid-template-columns:minmax(0,9.5rem) minmax(0,1fr) 4.6rem;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.bl{font-weight:600;font-size:14px}.bl small,.bv small{display:block;font-weight:400;color:var(--grey);font-size:13px}
+.bv{text-align:right;font-variant-numeric:tabular-nums}.bv b{font-weight:800}
+.empty{color:var(--grey);padding:14px 0}
+.chips2{display:flex;flex-wrap:wrap;gap:6px}.chips2 span{font-size:14px;padding:4px 10px;border-radius:99px;background:var(--ms);color:var(--ink)}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:8px 5px}td:first-child{min-width:74px}.br{grid-template-columns:minmax(0,7rem) minmax(0,1fr) 4.4rem}}
+</style>
+<section class="view" id="v-dashboard" hidden>
+  <div id="dRep" class="ready" hidden><div><b id="dRepT"></b><span>Summary, ward-wise, ICU-wise, all areas, designation, moment and raw data, linked by formulas.</span></div><div class="actions" style="margin:0"><a class="btn pri" href="#monthly" id="dRepO">Open report</a><button type="button" class="btn" data-x="rep" id="dRepB">Download Excel</button></div></div>
+  <h1 id="dT">This month</h1>
+  <p class="find" id="dFind"></p>
+  <div id="dEmpty" class="empty" hidden></div>
+  <div id="dBody">
+    <div class="kpis" id="kpis"></div>
+    <div class="big" id="dBar"></div>
+    <div class="key"><span><i style="background:var(--c)"></i>Complete (C)</span><span><i style="background:var(--p)"></i>Partial (PC)</span><span><i style="background:var(--m)"></i>Missed (M)</span></div>
+  </div>
+  <div id="dTrend"><h2>Trend by month</h2>
+    <div class="fig"><svg id="trend" role="img" aria-label="Complete, partial and missed percentage by month"></svg></div>
+  </div>
+  <div id="dRest">
+    <div class="actions" style="justify-content:space-between;margin-top:30px"><h2 style="margin:0">Ward-wise adherence</h2>
+      <select id="sortW" style="width:auto" aria-label="Sort wards"><option value="ward">Ward order</option><option value="c">Lowest complete first</option><option value="m">Most missed first</option></select></div>
+    <div class="scroll"><table id="wTab"></table></div>
+    <p class="fine" style="margin-top:6px">HHCAR = complete ÷ total observed × 100. HHPAR = partial ÷ total × 100. Missed rate = missed ÷ total × 100.</p>
+    <div class="two">
+      <div><h2>By designation</h2><div id="dDes"></div></div>
+      <div><h2>By HH moment</h2><div id="dMom"></div></div>
+    </div>
+    <div class="two">
+      <div><h2>Action and gloves</h2><div id="dAct"></div><p class="fine">Counted only where hand hygiene was done (C or PC).</p></div>
+      <div><h2>Auditors this month</h2><div id="dAud"></div></div>
+    </div>
+    <h2>Wards, ICUs and other areas</h2>
+    <div id="dGrp"></div>
+    <h2>Wards not audited this month</h2>
+    <div id="dCov"></div>
+    <h2>Reports</h2>
+    <p class="hint">Excel has the raw data in your usual format plus a ward summary with formulas, so totals recalculate if you correct a row.</p>
+    <div class="actions"><a class="btn pri" href="#report">Ward and ICU compliance sheet</a><button type="button" class="btn" data-x="rep">Monthly report (Excel)</button><button type="button" class="btn" data-x="all">Excel: all months</button><button type="button" class="btn" data-x="copy">Copy summary for WhatsApp</button></div>
+    <textarea id="repOut" rows="10" readonly hidden aria-label="Summary text" style="margin-top:10px"></textarea>
+  </div>
+</section>
+
+<style>
+.item{padding:12px 0;border-bottom:1px solid var(--line);display:grid;gap:4px}
+.it{font-weight:700}.im{color:var(--grey);font-size:14px}
+.item .sb{height:8px;max-width:420px}
+.ia{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.del{background:none;border:0;color:var(--grey);font:inherit;font-size:14px;min-height:44px;padding:0 6px;cursor:pointer;text-decoration:underline}
+.del[data-armed]{color:var(--m);font-weight:700}
+.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:6px}
+</style>
+<style>
+table.xl{font-size:14px;border:1px solid var(--edge)}
+table.xl th{white-space:normal;vertical-align:bottom;text-align:center;color:var(--ink);background:var(--cs);border:1px solid var(--edge);padding:8px 6px;min-width:92px;line-height:1.25}
+table.xl th:first-child{min-width:84px}
+table.xl td{border:1px solid var(--line);padding:7px 8px}
+table.xl td:first-child{white-space:normal;min-width:84px;max-width:120px}
+table.xl td.lo{color:var(--m)}
+table.xl tr.tot td{background:var(--soft);font-weight:800;border-top:1.5px solid var(--ink)}
+table.xl tr.sec td{background:var(--band);color:#fff;font-weight:800;text-align:left;letter-spacing:.02em}
+table.xl tr.sub td{font-weight:800;background:var(--cs)}
+.per{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:10px;align-items:end;max-width:620px}
+table.xl td:first-child,table.xl th:first-child{position:sticky;left:0;z-index:1;background:var(--bg)}table.xl th:first-child{background:var(--cs)}table.xl tr.tot td:first-child{background:var(--soft)}table.xl tr.sub td:first-child{background:var(--cs)}table.xl tr.sec td:first-child{background:var(--band)}
+@media(max-width:600px){.per{grid-template-columns:repeat(2,minmax(0,1fr))}.per button{grid-column:1/-1}table.xl th{min-width:84px;font-size:13px}}
+</style>
+<style>
+.mhead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;justify-content:space-between}.mhead h1{margin-bottom:0}.mhead label{min-width:200px}
+table.rk td:first-child{max-width:none;min-width:120px}table.rk td{white-space:nowrap}table.rk td:first-child{white-space:normal}table.xl td.up{color:var(--c);font-weight:700}
+#mBody h2{border-bottom:2px solid var(--band);padding-bottom:4px}
+</style>
+<section class="view" id="v-monthly" hidden>
+  <div class="mhead"><h1 id="mT">Monthly report</h1><label>Month<select id="mSel"></select></label></div>
+  <p class="fine" id="mSub" style="margin:10px 0 6px"></p>
+  <p class="hint">Ready on the 1st of every month for the month just ended. Every number is calculated from the saved forms. The Excel has the same report with formulas and the raw data.</p>
+  <div class="actions"><button type="button" class="btn pri" data-x="rep" id="mXl">Download Excel report</button><button type="button" class="btn" data-x="mcopy">Copy summary for WhatsApp</button></div>
+  <textarea id="mOut" rows="10" readonly hidden aria-label="Summary text" style="margin-top:10px"></textarea>
+  <div id="mBody"></div>
+</section>
+
+<section class="view" id="v-report" hidden>
+  <h1>Ward and ICU compliance sheet</h1>
+  <p class="hint">The same layout as your Excel ward sheet, now split into wards and ICUs, calculated from the saved forms. Ward-wise and ICU-wise each download as a separate Excel file. Which units count as ICUs is set in Setup.</p>
+  <div class="per"><label>From<input type="month" id="rFrom"></label><label>To<input type="month" id="rTo"></label><button type="button" class="btn" id="rThis">This month</button></div>
+  <label style="max-width:300px;margin-top:12px">Show<select id="rGrp"><option value="all">Wards and ICUs (all areas)</option><option value="Ward">Wards only</option><option value="ICU">ICUs only</option><option value="Other">Other areas only</option></select></label>
+  <div class="lab" style="margin-top:16px">Download Excel (separate files)</div>
+  <div class="actions"><button type="button" class="btn pri" data-x="wrep" data-g="Ward">Ward-wise Excel</button><button type="button" class="btn pri" data-x="wrep" data-g="ICU">ICU-wise Excel</button><button type="button" class="btn" data-x="wrep" data-g="Other">Other areas Excel</button><button type="button" class="btn" data-x="wrep" data-g="all">All in one file</button></div>
+  <div class="actions"><button type="button" class="btn" data-x="wcopy">Copy table shown below</button></div>
+  <p class="fine" id="rNote" style="margin:12px 0 8px"></p>
+  <div class="scroll"><table class="xl" id="rTab"></table></div>
+  <p class="fine" style="margin-top:8px">HHCAR = complete ÷ total observed × 100. HHPAR = partial ÷ total × 100. Missed rate = missed ÷ total × 100. Rates in red are below the target set in Setup.</p>
+  <textarea id="rOut" rows="8" readonly hidden aria-label="Table text" style="margin-top:10px"></textarea>
+</section>
+
+<section class="view" id="v-forms" hidden>
+  <h1 id="fT">Forms</h1>
+  <p class="hint">Every saved form for the month in the header. Edit opens it on the Audit tab.</p>
+  <div class="filters"><label>Ward<select id="fltW"></select></label><label>Auditor<select id="fltA"></select></label></div>
+  <p class="fine" id="fNote"></p>
+  <div id="fList"></div>
+</section>
+
+<style>
+.prow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;align-items:center;margin-bottom:6px}
+.prow button{width:44px;height:44px;border:1px solid var(--edge);border-radius:6px;background:var(--bg);color:var(--grey);font-size:20px;cursor:pointer}
+.form{display:grid;gap:12px;border-top:3px solid var(--ink);padding-top:14px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{display:flex;gap:6px 24px;flex-wrap:wrap;margin:4px 0 6px}.stat b{font-weight:800;font-size:30px;margin-right:6px}
+@media(max-width:600px){.prow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.prow input:first-child{grid-column:1/-1}}
+</style>
+<section class="view" id="v-training" hidden>
+  <h1>Training attendance</h1>
+  <p class="hint">Fill this in place of the paper HICC attendance sheet. Each session downloads as Excel in the same layout, with a signature column for printing.</p>
+  <form id="tF" class="form" autocomplete="off">
+    <label>Title<input name="title" required maxlength="120" placeholder="e.g. Hand hygiene: WHO 5 moments"></label>
+    <div class="row2"><label>Trainer name<input name="trainer" maxlength="60"></label><label>Ward or venue<input name="venue" list="wardList" maxlength="60"></label></div>
+    <div class="row2"><label>Date<input type="date" name="date" required></label><label>Time<input type="time" name="time"></label></div>
+    <div class="lab" style="margin:4px 0 0">Staff present: name, designation, department</div>
+    <div id="tRows"></div>
+    <div class="actions"><button type="button" class="btn" id="tAdd">Add staff</button><span class="fine" id="tCount"></span></div>
+    <div class="actions"><button class="btn pri needw" id="tSave">Save attendance</button><button type="button" class="btn" id="tCancel" hidden>Cancel edit</button></div>
+  </form>
+  <h2 id="tH">Sessions this month</h2>
+  <div class="stat" id="tStat"></div>
+  <div class="actions"><button type="button" class="btn" data-x="tmonth">Excel: all sessions this month</button></div>
+  <div id="tList"></div>
+</section>
+
+<style>
+ol.steps{padding-left:1.3em;max-width:65ch}ol.steps li{margin-bottom:8px}
+</style>
+<section class="view" id="v-setup" hidden>
+  <h1>Setup</h1>
+  <p class="hint">Shared by everyone who uses this app.</p>
+  <form id="cfgF" class="form">
+    <label>Hospital or committee name<input name="hosp" maxlength="120"></label>
+    <label>Wards, one per line, in the order you want them listed<textarea name="wards" rows="8"></textarea></label>
+    <label>Auditors, one per line<textarea name="auds" rows="5" placeholder="Name of each auditor"></textarea></label>
+    <label>ICUs, one per line <span class="fine">(for the ICU-wise sheet)</span><textarea name="icu" rows="6"></textarea></label>
+    <label>Other areas, one per line <span class="fine">(not a ward or ICU, e.g. dialysis). Every other name counts as a ward.</span><textarea name="oth" rows="4"></textarea></label>
+    <label>Designation codes, one per line as CODE = name<textarea name="des" rows="5"></textarea></label>
+    <label>Target for complete adherence (%), optional<input type="number" name="target" min="1" max="100" inputmode="numeric"></label>
+    <div class="actions"><button class="btn pri needw">Save setup</button></div>
+  </form>
+  <h2>Account</h2>
+  <p class="hint" id="whoami"></p>
+  <div class="actions"><button type="button" class="btn" id="signOut">Sign out</button></div>
+  <div id="impBox" hidden><h2>Old Excel data</h2><p class="hint">Loads the monthly ward totals from the old hand hygiene Excel (January 2025 to November 2026) so trends and comparisons work. Do this once.</p><div class="actions"><button type="button" class="btn pri needw" id="impB">Load old Excel data</button></div></div>
+  <h2>Give the auditors access</h2>
+  <ol class="steps">
+    <li>In the Firebase console, open Authentication → Users → Add user, and add each auditor's email with a password.</li>
+    <li>Android: send them the APK download link. iPhone: send the web link; they open it in Safari and tap Share → Add to Home Screen.</li>
+    <li>They sign in once with their email and password. Everyone sees the same data, live.</li>
+  </ol>
+  <h2>Data and privacy</h2>
+  <p class="hint">This app records ward, staff category and practice only: no patient or staff names in audits. Training attendance holds staff names. Check that keeping this online fits the institute's IT policy, and download each month's Excel for the HICC file.</p>
+</section>
+</main>
+<datalist id="wardList"></datalist><datalist id="audList"></datalist>
+<datalist id="desigList"><option>Nursing Officer</option><option>Senior Nursing Officer</option><option>Resident Doctor</option><option>Faculty</option><option>Intern</option><option>Technician</option><option>Ward attendant</option><option>Housekeeping</option><option>Student</option><option>Other</option></datalist>
+<style>#toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,16px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:92vw;z-index:9;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}</style>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="lib/firebase-app-compat.js"></script>
+<script src="lib/firebase-auth-compat.js"></script>
+<script src="lib/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const nowT=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const okD=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||'')),okM=s=>/^\d{4}-\d{2}$/.test(String(s||''));
+const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const mLab=m=>MN[+m.slice(5)-1]+' '+m.slice(0,4),mShort=m=>MN[+m.slice(5)-1].slice(0,3)+' '+m.slice(2,4);
+const shiftM=(m,n)=>{let y=+m.slice(0,4),k=+m.slice(5)-1+n;y+=Math.floor(k/12);k=(k%12+12)%12;return y+'-'+pad(k+1)};
+const dLab=d=>okD(d)?(+d.slice(8))+' '+MN[+d.slice(5,7)-1].slice(0,3):'';
+const arr=v=>Array.isArray(v)?v:[];
+const pc=(a,b)=>b?a/b*100:null,P1=x=>x==null?'—':x.toFixed(1)+'%',N=n=>Number(n||0).toLocaleString('en-IN'),r2=x=>x==null?0:Math.round(x*100)/100;
+const O3=['C','PC','M'];
+const MOM=['Before touching patient','Before aseptic procedure','After body fluid risk','After touching patient','After touching surroundings'];
+const MOMS=['Before patient','Before aseptic','After body fluid','After patient','After surround.'];
+const DEF={icu:'MICU SICU NICU PICU CCU TICU AICU KTU BMTU'.split(' ').concat(['ER ICU','BICU','ICU']),oth:['DIALYSIS','CATHLAB','DAYCARE','ER','NOT WRITTEN'],hosp:'AIIMS Nagpur · Hospital Infection Control Committee',wards:'301 302 304 305 306 401 402 403 404 405 406 501 502 503 504 505 MICU SICU NICU PICU CCU KTU TICU AICU BMTU DIALYSIS CATHLAB DAYCARE'.split(' '),auditors:[],des:[['N','Nurse'],['D','Doctor'],['W','Ward attendant'],['T','Technician'],['O','Others']],target:null};
+const LS='hh-audit-draft-v1',LQ='hh-audit-queue-v1';
+const blankD=()=>({id:null,m0:null,date:'',ward:'',aud:'',obs:[],status:'open',edit:false});
+let D=null;try{D=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
+if(!D||!Array.isArray(D.obs))D=blankD();
+const saveD=()=>{try{localStorage.setItem(LS,JSON.stringify(D))}catch(e){}};
+let Q={};try{Q=JSON.parse(localStorage.getItem(LQ)||'{}')||{}}catch(e){Q={}}
+const saveQ=()=>{try{localStorage.setItem(LQ,JSON.stringify(Q))}catch(e){}};
+const S={rg:'all',view:'audit',month:today().slice(0,7),rf:today().slice(0,7),rt:today().slice(0,7),cfg:{...DEF},hist:{},live:{},got:{},train:[],months:new Set(),db:null,dl:null,me:'',write:true,loaded:false,sel:{d:null,m:null,a:null,g:null},slot:null,sort:'ward',fw:'',fa:'',tp:[{n:'',d:'',dep:''}],tEdit:null,cfgDirty:false};
+
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2800)}
+function note(t){const n=$('#note');n.textContent=t||'';n.hidden=!t}
+function hint(t){$('#hint').textContent=t||''}
+function fail(e){const c=String(e&&e.code||'');toast(c.includes('permission-denied')||c.includes('unauthenticated')?'Not saved: please sign in again.':c.includes('resource-exhausted')?'Today\'s free data limit is used up. It resets at the end of the day.':'Not saved. Check the internet and try again. Nothing is lost on this phone.')}
+function setWrite(on){S.write=on;$$('.needw').forEach(b=>b.disabled=!on)}
+const desMap=()=>Object.fromEntries(S.cfg.des);
+const wOrder=w=>{const i=S.cfg.wards.indexOf(w);return i<0?999:i};
+const wSort=(a,b)=>wOrder(a)-wOrder(b)||String(a).localeCompare(String(b),'en',{numeric:true});
+const optList=(xs,sel,first)=>(first!=null?`<option value="">${esc(first)}</option>`:'')+xs.map(x=>`<option${String(x)===String(sel)?' selected':''}>${esc(x)}</option>`).join('');
+
+/* ---------- totals ---------- */
+const blank=()=>({C:0,PC:0,M:0,R:0,W:0,GP:0,GN:0,d:{},m:{}});
+function addObs(a,o){const i=O3.indexOf(o.o);if(i<0)return;a[o.o]++;const k=o.d||'?';(a.d[k]||(a.d[k]=[0,0,0]))[i]++;if(o.m>=1&&o.m<=5)(a.m[o.m]||(a.m[o.m]=[0,0,0]))[i]++;if(o.o!=='M'){if(o.a==='R')a.R++;else if(o.a==='W')a.W++;if(o.g==='P')a.GP++;else if(o.g==='N')a.GN++}}
+function merge(a,b){for(const k of['C','PC','M','R','W','GP','GN'])a[k]+=+b[k]||0;for(const f of['d','m'])for(const[k,v]of Object.entries(b[f]||{})){const t=a[f][k]||(a[f][k]=[0,0,0]);for(let i=0;i<3;i++)t[i]+=+arr(v)[i]||0}}
+const HK=['C','PC','M','R','W','GP','GN'];
+function agg(m){const W={},h=S.hist[m],fs=S.live[m]||[];if(h)for(const[w,v]of Object.entries(h.w||{})){const a=W[w]||(W[w]=blank());HK.forEach((k,i)=>a[k]+=+arr(v)[i]||0)}for(const f of fs){const w=String(f.ward||'NOT WRITTEN');const a=W[w]||(W[w]=blank());for(const o of arr(f.obs))addObs(a,o)}const T=tot(W);if(h)merge(T,{d:h.d||{},m:h.m||{}});return{W,fs,h:!!h,T}}
+const tot=W=>{const t=blank();for(const a of Object.values(W))merge(t,a);return t};
+const n3=a=>a.C+a.PC+a.M;
+const sbar=a=>{const n=n3(a)||1;return`<span class="sb" aria-hidden="true"><i class="c" style="width:${(a.C/n*100).toFixed(2)}%"></i><i class="p" style="width:${(a.PC/n*100).toFixed(2)}%"></i><i class="m" style="width:${(a.M/n*100).toFixed(2)}%"></i></span>`};
+const known=()=>[...new Set([...Object.keys(S.hist),...S.months])].filter(okM).sort();
+function need(m){if(!S.db||SUBS[m]||S.got[m])return Promise.resolve();S.got[m]='loading';
+  return S.db.collection('months/'+m+'/forms').get().then(s=>{S.live[m]=s.docs.map(d=>({...d.data(),id:d.id}));S.got[m]=true;if(S.view==='dashboard'||S.view==='report'||S.view==='monthly')render()},()=>{S.got[m]=false})}
+
+/* ---------- audit entry: every tap is saved; 25 closes the form ---------- */
+const chip=(k,v,html)=>`<button type="button" class="chip" data-k="${k}" data-v="${esc(v)}" aria-pressed="${String(S.sel[k])===String(v)}">${html}</button>`;
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const norm=s=>String(s||'').trim().toLowerCase();
+const curM=()=>today().slice(0,7);
+const entM=()=>{const v=$('#fDate').value;return okD(v)?v.slice(0,7):curM()};
+const cl=o=>({d:String(o.d||''),m:+o.m||0,o:String(o.o||''),a:String(o.a||''),g:String(o.g||''),t:String(o.t||'')});
+const fPath=f=>'months/'+f.m0+'/forms/'+f.id;
+const fromDoc=(f,m,edit)=>({id:String(f.id),m0:m,date:String(f.date||''),ward:String(f.ward||''),aud:String(f.aud||''),obs:arr(f.obs).slice(0,25).map(cl),at:f.at,by:f.by,status:f.status==='open'?'open':'done',edited:f.edited,edit:!!edit});
+function fBody(f){const b={date:f.date,ward:f.ward,aud:f.aud,obs:f.obs.map(x=>({d:x.d,m:x.m,o:x.o,a:x.a||'',g:x.g||'',t:x.t||f.date})),n:f.obs.length,status:f.status||'open',by:f.by||S.me||'',at:f.at||new Date().toISOString(),up:new Date().toISOString()};if(f.edited)b.edited=f.edited;return b}
+function push(f){if(!f.id||!f.m0)return;Q[fPath(f)]=f.obs.length?fBody(f):null;if(f.obs.length&&!S.months.has(f.m0)){S.months.add(f.m0);Q['months/'+f.m0]={month:f.m0}}saveQ();flush()}
+let fl=false,flT=null;
+async function flush(){clearTimeout(flT);if(fl||!S.db||!S.write){setSync();return}fl=true;S.syncErr=null;setSync();
+  const lim=p=>Promise.race([p,new Promise((_,rj)=>setTimeout(()=>rj({code:'offline'}),9000))]);
+  try{for(let k=Object.keys(Q)[0];k;k=Object.keys(Q)[0]){const b=Q[k];if(b===null)await lim(S.db.doc(k).delete());else await lim(S.db.doc(k).set(b));if(Q[k]===b){delete Q[k];saveQ()}}}
+  catch(e){S.syncErr=e||{};if(!String(e&&e.code).includes('permission-denied'))flT=setTimeout(flush,20000)}finally{fl=false;setSync()}}
+addEventListener('online',()=>flush());
+function setSync(){const e=$('#sync');if(!e)return;const n=Object.keys(Q).length;e.className=n&&S.syncErr?'bad':n?'':'ok';
+  e.textContent=n?(S.syncErr?(String(S.syncErr.code).includes('permission-denied')?'Not saved: please sign in again':`No internet: ${n} change${n>1?'s':''} kept on this phone, sending automatically`):'Saving…'):(D.obs.length?'Saved online ✓':'')}
+function findOpen(M,w,a){for(const[k,b]of Object.entries(Q))if(b&&k.startsWith('months/'+M+'/forms/')&&b.status==='open'&&String(b.ward)===w&&norm(b.aud)===norm(a))return{...b,id:k.split('/').pop()};
+  return(S.live[M]||[]).find(x=>x.status==='open'&&String(x.ward)===w&&norm(x.aud)===norm(a)&&Q['months/'+M+'/forms/'+x.id]!==null)||null}
+function adopt(){if(D.id||D.obs.length||D.edit||!D.ward||!D.aud)return;const M=entM(),f=findOpen(M,D.ward,D.aud);if(f){D=fromDoc(f,M,false);saveD();if(S.view==='audit')rAudit()}}
+function pickForm(){const w=$('#fWard').value,a=$('#fAud').value.trim().slice(0,60),M=entM();
+  if(D.edit){if(D.ward!==w||D.aud!==a){D.ward=w;D.aud=a;if(D.obs.length)push(D);saveD()}return}
+  if(w===D.ward&&norm(a)===norm(D.aud)&&(!D.id||D.m0===M)){if(a!==D.aud){D.aud=a;saveD()}return}
+  if(D.id&&D.obs.length){if(M>D.m0)D.status='done';push(D)}
+  const f=w&&a?findOpen(M,w,a):null;D=f?fromDoc(f,M,false):{...blankD(),ward:w,aud:a};S.slot=null;saveD();rAudit()}
+function fillFields(){const a=document.activeElement,ws=S.cfg.wards.slice();if(D.ward&&!ws.includes(D.ward))ws.push(D.ward);if(a!==$('#fWard'))$('#fWard').innerHTML=optList(ws,D.ward,'Pick ward');if(a!==$('#fDate')&&!okD($('#fDate').value))$('#fDate').value=today();if(a!==$('#fAud'))$('#fAud').value=D.aud||''}
+function rAudit(){const o=D.obs;
+  $('#editBan').hidden=!D.edit;if(D.edit)$('#editBan span').textContent=`Editing a closed form: ${D.ward}, started ${dLab(D.date)}. Each change is saved at once.`;
+  $('#aT').textContent=D.edit?'Edit form':'Audit form';
+  $('#fNo').textContent=!D.ward?'Pick the ward and write your name':D.edit?`${D.ward} · editing`:D.id?`${D.ward} · form in progress, started ${dLab(D.date)}`:`${D.ward} · new form`;
+  const mine=norm($('#fAud').value)?(S.live[entM()]||[]).filter(f=>f.status==='open'&&norm(f.aud)===norm($('#fAud').value)&&f.id!==D.id&&Q['months/'+entM()+'/forms/'+f.id]!==null):[];
+  $('#openF').innerHTML=mine.length?'<span class="fine">Your unfinished forms:</span>'+mine.map(f=>`<button type="button" data-cont="${esc(f.ward)}">${esc(f.ward)} ${arr(f.obs).length}/25</button>`).join(''):'';
+  $('#cD').innerHTML=S.cfg.des.map(([c,l])=>chip('d',c,`<b>${esc(c)}</b>${esc(l)}`)).join('');
+  $('#cM').innerHTML=MOMS.map((l,i)=>chip('m',i+1,`<b>${i+1}</b>${esc(l)}`)).join('');
+  $('#cAG').innerHTML=chip('a','R','<b>R</b>Rub')+chip('a','W','<b>W</b>Wash')+chip('g','P','<b>P</b>Glove')+chip('g','N','<b>N</b>Glove');
+  $('#grid').innerHTML=Array.from({length:25},(_,i)=>{const x=o[i];const cls=x?x.o.toLowerCase():(i===o.length?'next':'');
+    return`<button type="button" class="slot ${cls}${S.slot===i?' on':''}" data-slot="${i}"${x?'':' disabled'} aria-label="Observation ${i+1}${x?': '+esc(x.d)+' moment '+x.m+' '+x.o:', empty'}">${i+1}${x?`<em>${x.o}</em><b>${esc(x.d)}${x.m}</b>`:''}</button>`}).join('');
+  const c={C:0,PC:0,M:0};for(const x of o)c[x.o]++;const n=o.length;
+  $('#tally').innerHTML=n?`<b>${n}/25</b><span>C ${c.C} · PC ${c.PC} · M ${c.M}</span><span>Complete ${P1(pc(c.C,n))}</span>`:'<span>No observations yet. Box 1 is waiting.</span>';
+  $('#slotBar').hidden=S.slot==null;if(S.slot!=null)$('#slotTxt').textContent=`Box ${S.slot+1} selected: change the choices and tap C, PC or M to replace it.`;
+  const fb=$('#finF');if(!fb.dataset.armed)fb.textContent='Finish form now';fb.hidden=D.edit;fb.disabled=!n||!S.write;$('#clearF').disabled=!n;setSync()}
+function record(o){pickForm();const s=S.sel,od=$('#fDate').value;
+  if(!D.ward)return hint('Pick the ward.');if(!D.aud)return hint('Write the auditor name.');if(!okD(od))return hint('Pick the date.');
+  if(!s.d)return hint('Pick the designation first.');if(!s.m)return hint('Pick the HH moment.');if(o!=='M'&&(!s.a||!s.g))return hint('For C or PC pick Rub or Wash, and glove P or N.');
+  const ob={d:s.d,m:+s.m,o,a:o==='M'?'':s.a,g:o==='M'?'':s.g,t:od};
+  if(S.slot!=null){ob.t=D.obs[S.slot]&&D.obs[S.slot].t||od;D.obs[S.slot]=ob;S.slot=null}else{if(D.obs.length>=25)return hint('This form already has 25 observations.');D.obs.push(ob)}
+  if(!D.id){D.id=nid();D.m0=od.slice(0,7);D.date=od;D.at=new Date().toISOString();D.by=S.me||'';D.status='open'}
+  if(D.edit)D.edited=new Date().toISOString();
+  const done=!D.edit&&D.status==='open'&&D.obs.length>=25;if(done)D.status='done';
+  push(D);S.sel={d:s.d,m:null,a:null,g:null};hint('');
+  if(done){const w=D.ward,a=D.aud;D={...blankD(),ward:w,aud:a};toast(`Form complete: 25 observations saved for ${w}. A new blank form has started.`)}
+  saveD();rAudit()}
+function dropObs(i){D.obs.splice(i,1);S.slot=null;if(D.id){if(D.obs.length)push(D);else{Q[fPath(D)]=null;saveQ();flush();const w=D.ward,a=D.aud;D={...blankD(),ward:w,aud:a}}}saveD();rAudit()}
+
+/* ---------- dashboard ---------- */
+$('#mSel').addEventListener('change',e=>{S.rm=e.target.value;rMonthly()});
+function rows3(list){return list.length?list.map(([lab,sub,v])=>{const n=v[0]+v[1]+v[2];return`<div class="br"><div class="bl">${esc(lab)}<small>${esc(sub)}${sub?' · ':''}${N(n)} obs</small></div>${sbar({C:v[0],PC:v[1],M:v[2]})}<div class="bv"><b>${P1(pc(v[0],n))}</b><small>${P1(pc(v[2],n))} M</small></div></div>`}).join(''):'<p class="empty">No data.</p>'}
+let trendData=[];
+function rDash(){const m=S.month,{W,fs,h,T}=agg(m),n=n3(T);
+  {const pm=shiftM(curM(),-1);if(S.months.has(pm))need(pm);const ok2=n3(agg(pm).T)>0;$('#dRep').hidden=!ok2;if(ok2){$('#dRepT').textContent=`${mLab(pm)} monthly report is ready`;$('#dRepB').dataset.m=pm;$('#dRepO').onclick=()=>{S.rm=pm}}}
+  const km=known().filter(x=>x<=m).slice(-12);for(const x of km)if(S.months.has(x))need(x);
+  trendData=km.map(x=>{const t=tot(agg(x).W),k=n3(t);return{m:x,n:k,c:pc(t.C,k),p:pc(t.PC,k),x:pc(t.M,k)}}).filter(d=>d.n);
+  $('#dT').textContent='Hand hygiene · '+mLab(m);
+  $('#dTrend').hidden=!trendData.length;
+  if(!n){$('#dBody').hidden=$('#dRest').hidden=true;$('#dEmpty').hidden=false;$('#dFind').textContent='';const lm=trendData.length?trendData[trendData.length-1].m:known().filter(x=>x<m).pop();
+    $('#dEmpty').innerHTML=S.loaded?`No audits saved for ${esc(mLab(m))} yet.${lm?` <button type="button" class="btn" data-go="${esc(lm)}">Show ${esc(mLab(lm))}</button>`:''}`:'Loading…';drawT();return}
+  $('#dBody').hidden=$('#dRest').hidden=false;$('#dEmpty').hidden=true;
+  const prev=[...km].reverse().find(x=>x<m&&trendData.some(d=>d.m===x));const PT=prev?tot(agg(prev).W):null,pn=PT?n3(PT):0;
+  const c=pc(T.C,n),p=pc(T.PC,n),x=pc(T.M,n),tg=+S.cfg.target||0;
+  const dl=(v,pv,badUp)=>{if(pv==null)return'<small>&nbsp;</small>';const d=v-pv;if(Math.abs(d)<.05)return`<small>Same as ${esc(mShort(prev))}</small>`;const bad=badUp?d>0:d<0;return`<small class="${bad?'bad':'good'}">${d>0?'▲':'▼'} ${Math.abs(d).toFixed(1)} pts vs ${esc(mShort(prev))}</small>`};
+  let f=`Complete adherence ${P1(c)}`;if(PT){const d=c-pc(PT.C,pn);f+=Math.abs(d)<.05?`, the same as ${MN[+prev.slice(5)-1]}`:`, ${d>0?'up':'down'} ${Math.abs(d).toFixed(1)} points from ${MN[+prev.slice(5)-1]}`}f+=`. Missed ${P1(x)}${tg?`; target for complete is ${tg}%`:''}.`;
+  $('#dFind').textContent=f;
+  const src=[fs.length?`${N(fs.length)} forms`:'',h?'old Excel':''].filter(Boolean).join(' + ');
+  $('#kpis').innerHTML=`<div class="kpi"><span>Opportunities</span><b>${N(n)}</b><small>${esc(src)}</small></div><div class="kpi"><span>Complete (HHCAR)</span><b style="color:var(--c)">${P1(c)}</b>${dl(c,PT?pc(PT.C,pn):null,false)}</div><div class="kpi"><span>Partial (HHPAR)</span><b style="color:var(--p)">${P1(p)}</b>${dl(p,PT?pc(PT.PC,pn):null,true)}</div><div class="kpi"><span>Missed</span><b style="color:var(--m)">${P1(x)}</b>${dl(x,PT?pc(PT.M,pn):null,true)}</div>`;
+  $('#dBar').innerHTML=sbar(T);
+  const rate=k=>a=>pc(a[k],n3(a))??0;
+  let ws=Object.keys(W).filter(w=>n3(W[w]));ws.sort(S.sort==='c'?(a,b)=>rate('C')(W[a])-rate('C')(W[b]):S.sort==='m'?(a,b)=>rate('M')(W[b])-rate('M')(W[a]):wSort);
+  const cell=(k,a)=>{const v=pc(a[k],n3(a));return`<td${k==='C'&&tg&&v<tg?' class="lo"':''}>${P1(v)}<small>${N(a[k])}</small></td>`};
+  $('#wTab').innerHTML=`<thead><tr><th>Ward</th><th>Obs</th><th>Complete</th><th>Partial</th><th>Missed</th></tr></thead><tbody>${ws.map(w=>{const a=W[w];return`<tr><td><b>${esc(w)}</b>${sbar(a)}</td><td>${N(n3(a))}</td>${cell('C',a)}${cell('PC',a)}${cell('M',a)}</tr>`}).join('')}<tr class="tot"><td>Total</td><td>${N(n)}</td>${cell('C',T)}${cell('PC',T)}${cell('M',T)}</tr></tbody>`;
+  const dm=desMap();
+  $('#dDes').innerHTML=rows3(Object.entries(T.d).filter(([,v])=>v[0]+v[1]+v[2]).sort((a,b)=>(b[1][0]+b[1][1]+b[1][2])-(a[1][0]+a[1][1]+a[1][2])).map(([k,v])=>[k==='?'?'Not written':k+' · '+(dm[k]||k),'',v]));
+  {const gg={};for(const[w,a]of Object.entries(W)){const g=typeOf(w),t=gg[g]||(gg[g]=[0,0,0]);t[0]+=a.C;t[1]+=a.PC;t[2]+=a.M}$('#dGrp').innerHTML=rows3(GK.filter(g=>gg[g]&&gg[g][0]+gg[g][1]+gg[g][2]).map(g=>[GT[g]==='ICUs'?'ICUs':g==='Ward'?'Wards':'Other areas','',gg[g]]))}
+  $('#dMom').innerHTML=rows3([1,2,3,4,5].filter(i=>T.m[i]).map(i=>[i+' · '+MOM[i-1],'',T.m[i]]));
+  const done=T.R+T.W,gl=T.GP+T.GN;
+  $('#dAct').innerHTML=`<div class="br"><div class="bl">Hand rub (R)<small>${N(T.R)} of ${N(done)}</small></div><span class="sb"><i class="c" style="width:${pc(T.R,done)||0}%"></i></span><div class="bv"><b>${P1(pc(T.R,done))}</b></div></div><div class="br"><div class="bl">Hand wash (W)<small>${N(T.W)} of ${N(done)}</small></div><span class="sb"><i class="c" style="width:${pc(T.W,done)||0}%"></i></span><div class="bv"><b>${P1(pc(T.W,done))}</b></div></div><div class="br"><div class="bl">Glove P<small>${N(T.GP)} of ${N(gl)}</small></div><span class="sb"><i class="p" style="width:${pc(T.GP,gl)||0}%"></i></span><div class="bv"><b>${P1(pc(T.GP,gl))}</b></div></div><div class="br"><div class="bl">Glove N<small>${N(T.GN)} of ${N(gl)}</small></div><span class="sb"><i class="p" style="width:${pc(T.GN,gl)||0}%"></i></span><div class="bv"><b>${P1(pc(T.GN,gl))}</b></div></div>`;
+  const au={};for(const f2 of fs){const k=f2.aud||'Not written',a=au[k]||(au[k]={f:0,C:0,PC:0,M:0});a.f++;for(const o of arr(f2.obs))if(O3.includes(o.o))a[o.o]++}
+  $('#dAud').innerHTML=Object.keys(au).length?Object.entries(au).sort((a,b)=>b[1].f-a[1].f).map(([k,a])=>`<div class="br"><div class="bl">${esc(k)}<small>${a.f} form${a.f>1?'s':''}</small></div>${sbar(a)}<div class="bv"><b>${N(n3(a))}</b><small>obs</small></div></div>`).join(''):`<p class="empty">${h?'This month came from the old Excel, which has no auditor names.':'No forms yet.'}</p>`;
+  const miss=S.cfg.wards.filter(w=>!W[w]||!n3(W[w]));
+  $('#dCov').innerHTML=miss.length?`<div class="chips2">${miss.map(w=>`<span>${esc(w)}</span>`).join('')}</div>`:'<p class="empty">Every ward in Setup has at least one observation.</p>';
+  drawT()}
+function drawT(){const s=$('#trend');if(!s||S.view!=='dashboard')return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;const d=trendData;
+  if(d.length<2){s.innerHTML=`<text x="0" y="24">${d.length?'The trend line appears once two months have data.':''}</text>`;return}
+  const nar=W<520,L=30,R=nar?44:58,Tp=12,B=26,iw=W-L-R,ih=H-Tp-B;const mx=Math.max(50,Math.ceil(Math.max(...d.flatMap(z=>[z.c,z.p,z.x]))/10)*10);
+  const X=i=>L+i*iw/(d.length-1),Y=v=>Tp+ih-v/mx*ih;let g='';
+  for(let v=0;v<=mx;v+=10){if(nar&&v%20)continue;g+=`<line x1="${L}" x2="${L+iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`}
+  const step=Math.ceil(d.length/(nar?4:8));d.forEach((z,i)=>{if(i%step&&i!==d.length-1)return;g+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${esc(mShort(z.m))}</text>`});
+  const sr=[['c','var(--c)'],['p','var(--p)'],['x','var(--m)']];const ends=[];
+  for(const[k,col]of sr){g+=`<polyline fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" points="${d.map((z,i)=>X(i)+','+Y(z[k])).join(' ')}"/>`;g+=d.map((z,i)=>`<circle cx="${X(i)}" cy="${Y(z[k])}" r="3" fill="${col}"/>`).join('');ends.push({y:Y(d[d.length-1][k]),v:d[d.length-1][k],col})}
+  ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<15)ends[i].y=ends[i-1].y+15;
+  for(const e of ends)g+=`<text class="v" x="${L+iw+6}" y="${e.y+4}" style="fill:${e.col}">${e.v.toFixed(1)}</text>`;
+  s.innerHTML=g}
+const ro=new ResizeObserver(()=>drawT());ro.observe($('#trend'));
+
+/* ---------- forms list ---------- */
+function rForms(){const m=S.month,fs=(S.live[m]||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.at).localeCompare(String(a.at)));
+  $('#fT').textContent='Forms · '+mLab(m);
+  const wv=[...new Set(fs.map(f=>String(f.ward)))].sort(wSort),av=[...new Set(fs.map(f=>String(f.aud||'')))].filter(Boolean).sort();
+  $('#fltW').innerHTML=optList(wv,S.fw,'All wards');$('#fltA').innerHTML=optList(av,S.fa,'All auditors');
+  const L=fs.filter(f=>(!S.fw||String(f.ward)===S.fw)&&(!S.fa||f.aud===S.fa));
+  let obs=0;for(const f of L)obs+=arr(f.obs).length;
+  $('#fNote').textContent=(S.hist[m]?'This month also has totals from the old Excel; those have no individual forms. ':'')+(fs.length?`${L.length} form${L.length===1?'':'s'}, ${N(obs)} observations.`:'');
+  $('#fList').innerHTML=L.length?L.map(f=>{const a=blank();for(const o of arr(f.obs))addObs(a,o);const k=arr(f.obs).length,tg=f.status==='open'?`<span class="tag on">${m===curM()?'In progress':'Not finished'} ${k}/25</span>`:k<25?`<span class="tag">Closed at ${k}</span>`:'';return`<div class="item"><div class="it">${esc(dLab(f.date))} · ${esc(f.ward)} · ${esc(f.aud||'No auditor')}${tg}</div>${sbar(a)}<div class="im">${n3(a)} obs · C ${a.C} · PC ${a.PC} · M ${a.M} · complete ${P1(pc(a.C,n3(a)))}${f.edited?' · edited':''}</div><div class="ia"><button type="button" class="btn needw" data-edit="${esc(f.id)}">${f.status==='open'?'Continue':'Edit'}</button><button type="button" class="del needw" data-del="${esc('months/'+m+'/forms/'+f.id)}">Delete</button></div></div>`}).join(''):`<p class="empty">${S.loaded?'No forms saved in the app for this month.':'Loading…'}</p>`;
+  setWrite(S.write)}
+
+/* ---------- training ---------- */
+function rRows(focus){$('#tRows').innerHTML=S.tp.map((p,i)=>`<div class="prow"><input data-p="${i}" data-f="n" value="${esc(p.n)}" placeholder="Name of staff" aria-label="Name ${i+1}" maxlength="60"><input data-p="${i}" data-f="d" value="${esc(p.d)}" list="desigList" placeholder="Designation" aria-label="Designation ${i+1}" maxlength="40"><input data-p="${i}" data-f="dep" value="${esc(p.dep)}" list="wardList" placeholder="Department" aria-label="Department ${i+1}" maxlength="40"><button type="button" data-prm="${i}" aria-label="Remove row ${i+1}">×</button></div>`).join('');tCount();if(focus!=null){const e=$(`#tRows input[data-p="${focus}"][data-f="n"]`);if(e)e.focus()}}
+const tCount=()=>{const k=S.tp.filter(p=>p.n.trim()).length;$('#tCount').textContent=k?`${k} staff`:''};
+function rTrain(){const L=S.train.slice().sort((a,b)=>String(b.date+b.time).localeCompare(String(a.date+a.time)));
+  $('#tH').textContent='Sessions · '+mLab(S.month);let ppl=0;for(const t of L)ppl+=arr(t.people).length;
+  $('#tStat').innerHTML=L.length?`<span><b>${L.length}</b>session${L.length>1?'s':''}</span><span><b>${N(ppl)}</b>staff attended</span>`:'';
+  $('#tList').innerHTML=L.length?L.map(t=>`<div class="item"><div class="it">${esc(dLab(t.date))}${t.time?', '+esc(t.time):''} · ${esc(t.title)}</div><div class="im">${esc(t.trainer||'Trainer not written')}${t.venue?' · '+esc(t.venue):''} · ${arr(t.people).length} staff</div><div class="ia"><button type="button" class="btn" data-x="tone" data-id="${esc(t.id)}">Excel</button><button type="button" class="btn needw" data-tedit="${esc(t.id)}">Edit</button><button type="button" class="del needw" data-del="${esc('months/'+S.month+'/training/'+t.id)}">Delete</button></div></div>`).join(''):`<p class="empty">${S.loaded?'No training sessions saved for this month.':'Loading…'}</p>`;
+  setWrite(S.write)}
+function tReset(){const f=$('#tF');f.reset();f.elements.date.value=today();f.elements.time.value=nowT();S.tp=[{n:'',d:'',dep:''}];S.tEdit=null;$('#tCancel').hidden=true;$('#tSave').textContent='Save attendance';rRows()}
+
+/* ---------- setup ---------- */
+function rSetup(){if(S.cfgDirty)return;const E=$('#cfgF').elements,c=S.cfg;E.hosp.value=c.hosp;E.wards.value=c.wards.join('\n');E.auds.value=c.auditors.join('\n');E.icu.value=c.icu.join('\n');E.oth.value=c.oth.join('\n');E.des.value=c.des.map(([k,l])=>k+' = '+l).join('\n');E.target.value=c.target||'';setWrite(S.write)}
+function applyCfg(d){const c={...DEF};if(d){const w=arr(d.wards).map(String).filter(Boolean);if(w.length)c.wards=w;c.auditors=arr(d.auditors).map(String).filter(Boolean);const ds=arr(d.des).filter(x=>x&&x.c).map(x=>[String(x.c),String(x.l||x.c)]);if(ds.length)c.des=ds;if(Array.isArray(d.icu))c.icu=d.icu.map(String);if(Array.isArray(d.oth))c.oth=d.oth.map(String);if(d.hosp)c.hosp=String(d.hosp);c.target=+d.target>0?+d.target:null}
+  S.cfg=c;$('#wardList').innerHTML=c.wards.map(w=>`<option>${esc(w)}</option>`).join('');$('#audList').innerHTML=c.auditors.map(w=>`<option>${esc(w)}</option>`).join('');fillFields()}
+
+/* ---------- Excel ---------- */
+let xp=null;const loadX=()=>xp||(xp=new Promise((res,rej)=>{if(window.XLSX)return res(window.XLSX);const s=document.createElement('script');s.src='lib/xlsx.bundle.js';s.onload=()=>window.XLSX?res(window.XLSX):rej();s.onerror=()=>{xp=null;rej()};document.head.appendChild(s)}));
+async function getX(){try{return await loadX()}catch(e){toast('Could not load the Excel tool. Check the internet and try again.');return null}}
+function sheet(X,rows,o={}){const ws={};let C=1;rows.forEach((r,ri)=>{C=Math.max(C,r.length);r.forEach((v,ci)=>{if(v==null||v==='')return;ws[X.utils.encode_cell({r:ri,c:ci})]=typeof v==='object'?v:typeof v==='number'?{t:'n',v}:{t:'s',v:String(v)}})});ws['!ref']=X.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(rows.length-1,0),c:C-1}});if(o.cols)ws['!cols']=o.cols.map(w=>({wch:w}));if(o.merges)ws['!merges']=o.merges;return ws}
+const Fm=(v,f)=>({t:'n',v:r2(v),f});
+async function saveX(X,wb,name){const data=X.write(wb,{bookType:'xlsx',type:'array'});await saveFile(name,new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
+const isNative=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const b64of=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
+async function saveFile(name,blob){
+  if(isNative()){try{const P=window.Capacitor.Plugins,f=await P.Filesystem.writeFile({path:name,data:await b64of(blob),directory:'CACHE'});await P.Share.share({title:name,url:f.uri,dialogTitle:'Save or send the Excel file'})}catch(e){if(!/cancel/i.test(String(e&&(e.message||e))))toast('Could not open the file: '+String(e&&e.message||e).slice(0,80))}return}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);toast('Excel saved to Downloads')}
+function sumSheet(X,title,keys,lab,col,aggOf,pure,last,crit){const rng=c=>`'HH DATA'!$${c}$3:$${c}$${last}`;const rows=[[title],[lab,'Total opportunities observed','HH opportunities with complete adherence','Complete HH adherence rate (HHCAR) (%)','HH opportunities with partial adherence','HH partial adherence rate (HHPAR) (%)','Missed opportunities','Missed opportunities rate (%)']];
+  keys.forEach((k,i)=>{const a=aggOf(k),r=i+3,n=a[0]+a[1]+a[2];const cnt=(j,o)=>pure?Fm(a[j],`COUNTIFS(${rng(col)},${crit?crit(k):'$A'+r},${rng('E')},"${o}")`):a[j];
+    rows.push([typeof k==='number'?k:String(k),Fm(n,`C${r}+E${r}+G${r}`),cnt(0,'C'),Fm(pc(a[0],n),`IF(B${r}=0,0,ROUND(C${r}/B${r}*100,2))`),cnt(1,'PC'),Fm(pc(a[1],n),`IF(B${r}=0,0,ROUND(E${r}/B${r}*100,2))`),cnt(2,'M'),Fm(pc(a[2],n),`IF(B${r}=0,0,ROUND(G${r}/B${r}*100,2))`)])});
+  const t=keys.length+3,s=[0,0,0];keys.forEach(k=>{const a=aggOf(k);for(let j=0;j<3;j++)s[j]+=a[j]});const tn=s[0]+s[1]+s[2];
+  rows.push(['TOTAL',Fm(tn,`SUM(B3:B${t-1})`),Fm(s[0],`SUM(C3:C${t-1})`),Fm(pc(s[0],tn),`IF(B${t}=0,0,ROUND(C${t}/B${t}*100,2))`),Fm(s[1],`SUM(E3:E${t-1})`),Fm(pc(s[1],tn),`IF(B${t}=0,0,ROUND(E${t}/B${t}*100,2))`),Fm(s[2],`SUM(G3:G${t-1})`),Fm(pc(s[2],tn),`IF(B${t}=0,0,ROUND(G${t}/B${t}*100,2))`)]);
+  return rows}
+const LN={style:'thin',color:{rgb:'8A9AA1'}},BOX={top:LN,bottom:LN,left:LN,right:LN};
+function styl(X,ws,r0,r1,c0,c1,s){for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const a=X.utils.encode_cell({r,c});if(!ws[a])ws[a]={t:'s',v:''};ws[a].s={...(ws[a].s||{}),...s}}}
+function fmtT(X,ws,hr,last,nc,o={}){if(o.title!=null)styl(X,ws,o.title,o.title,0,0,{font:{bold:true,sz:13}});
+  styl(X,ws,hr,hr,0,nc-1,{font:{bold:true,sz:o.hs||11},fill:{fgColor:{rgb:'DFF1F2'}},alignment:{wrapText:true,horizontal:'center',vertical:'center'},border:BOX});
+  if(last>hr){styl(X,ws,hr+1,last,0,nc-1,{border:BOX,alignment:{horizontal:'center',vertical:'center'}});styl(X,ws,hr+1,last,0,0,{font:{bold:true},alignment:{horizontal:'left'}})}
+  for(const c of o.pct||[])styl(X,ws,hr+1,last,c,c,{numFmt:'0.00'});
+  if(o.total)styl(X,ws,last,last,0,nc-1,{font:{bold:true},fill:{fgColor:{rgb:'EEF2F3'}}});
+  const rows=ws['!rows']||[];rows[hr]={hpt:o.hh||48};ws['!rows']=rows}
+const monthsIn=(a,b)=>{if(!okM(a)||!okM(b))return[];if(a>b)[a,b]=[b,a];const out=[];for(let m=a;m<=b&&out.length<36;m=shiftM(m,1))out.push(m);return out};
+const perLab=ms=>ms.length===1?mLab(ms[0]):mShort(ms[0]).replace(' ',' 20')+' to '+mShort(ms[ms.length-1]).replace(' ',' 20');
+const GT={Ward:'WARDS',ICU:'ICUs',Other:'OTHER AREAS'},GK=['Ward','ICU','Other'];
+const typeOf=w=>S.cfg.icu.includes(w)?'ICU':S.cfg.oth.includes(w)?'Other':'Ward';
+const repData=()=>repFor(monthsIn(S.rf,S.rt));
+function repFor(ms){const W={},used=[],empty=[];let loading=false;
+  for(const m of ms){if(S.months.has(m)){need(m);if(S.got[m]!==true)loading=true}const g=agg(m);if(n3(g.T)){used.push(m);for(const[w,a]of Object.entries(g.W))merge(W[w]||(W[w]=blank()),a)}else empty.push(m)}
+  const wards=Object.keys(W).filter(w=>n3(W[w])).sort(wSort);const G={};for(const g of GK)G[g]=wards.filter(w=>typeOf(w)===g);
+  const sum=ks=>{const s=blank();for(const w of ks)merge(s,W[w]);return s};return{ms,W,wards,G,sum,T:tot(W),used,empty,loading}}
+const RH=['WARDS','Total opportunities Observed','HH Opportunities with Complete Adherence','Complete HH Adherence Rate (HHCAR) (%)','HH Opportunities with Partial Adherence','HH Partial Adherence Rate (HHPAR) (%)','Missed Opportunities','Missed Opportunities Rate (%)'];
+const f2=x=>x==null?'0.00':x.toFixed(2);
+const repGroups=R=>(S.rg==='all'?GK:[S.rg]).filter(g=>R.G[g].length);
+function rReport(){$('#rFrom').value=S.rf;$('#rTo').value=S.rt;$('#rGrp').value=S.rg;const R=repData(),tg=+S.cfg.target||0;
+  const cnt=GK.filter(g=>R.G[g].length).map(g=>`${R.G[g].length} ${g==='Ward'?'wards':g==='ICU'?'ICUs':'other areas'}`).join(', ');
+  $('#rNote').textContent=!R.ms.length?'Pick the months.':R.loading?'Loading the saved forms…':(R.used.length?`${perLab(R.ms)}: ${N(n3(R.T))} observations; ${cnt}.`:`No data for ${perLab(R.ms)}.`)+(R.empty.length&&R.used.length?` No data for ${R.empty.map(mShort).join(', ')}.`:'');
+  const row=(w,a,cls)=>{const n=n3(a),c=pc(a.C,n);return`<tr${cls?` class="${cls}"`:''}><td><b>${esc(w)}</b></td><td>${N(n)}</td><td>${N(a.C)}</td><td${tg&&c<tg&&!cls?' class="lo"':''}>${f2(c)}</td><td>${N(a.PC)}</td><td>${f2(pc(a.PC,n))}</td><td>${N(a.M)}</td><td>${f2(pc(a.M,n))}</td></tr>`};
+  const gs=repGroups(R),multi=gs.length>1;let b='';
+  for(const g of gs){if(multi)b+=`<tr class="sec"><td colspan="8">${GT[g]}</td></tr>`;b+=R.G[g].map(w=>row(w,R.W[w])).join('')+row(multi?(g==='Other'?'OTHERS':GT[g])+' TOTAL':'TOTAL',R.sum(R.G[g]),multi?'sub':'tot')}
+  if(multi)b+=row('GRAND TOTAL',R.T,'tot');
+  $('#rTab').innerHTML=gs.length?`<thead><tr>${[S.rg==='ICU'?'ICUs':S.rg==='Other'?'AREAS':'WARDS',...RH.slice(1)].map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b}</tbody>`:(R.used.length?'<tbody><tr><td>No areas of this type in the period.</td></tr></tbody>':'')}
+const RF=(c,x)=>`IF(B${x}=0,0,ROUND(${c}${x}/B${x}*100,2))`;
+function repSheet(X,R,title,gs,first,lk){const sx={};const rows=[[S.cfg.hosp.toUpperCase()],[title],[],[first,...RH.slice(1)]],sec=[],sub=[],subR=[];const multi=gs.length>1;
+  const cf=(x,o)=>lk?`COUNTIFS('HH DATA'!$B$3:$B$${lk},$A${x},'HH DATA'!$E$3:$E$${lk},"${o}")`:'';
+  const line=(lab,a,x,fB,fC,fE,fG)=>{const n=n3(a);return[lab,Fm(n,fB||`C${x}+E${x}+G${x}`),fC?Fm(a.C,fC):a.C,Fm(pc(a.C,n),RF('C',x)),fE?Fm(a.PC,fE):a.PC,Fm(pc(a.PC,n),RF('E',x)),fG?Fm(a.M,fG):a.M,Fm(pc(a.M,n),RF('G',x))]};
+  for(const g of gs){if(multi){rows.push([GT[g]]);sec.push(rows.length-1)}const a0=rows.length+1;for(const w of R.G[g]){const x=rows.length+1;rows.push(line(w,R.W[w],x,'',cf(x,'C'),cf(x,'PC'),cf(x,'M')))}const a1=rows.length,x=rows.length+1;
+    rows.push(line(multi?(g==='Other'?'OTHERS':GT[g])+' TOTAL':'TOTAL',R.sum(R.G[g]),x,`SUM(B${a0}:B${a1})`,`SUM(C${a0}:C${a1})`,`SUM(E${a0}:E${a1})`,`SUM(G${a0}:G${a1})`));sub.push(rows.length-1);subR.push(x);sx[g]=x}
+  let last=rows.length-1;if(multi){const x=rows.length+1,j=c=>subR.map(r=>c+r).join('+');rows.push(line('GRAND TOTAL',R.T,x,j('B'),j('C'),j('E'),j('G')));last=rows.length-1}
+  rows.push([],['HHCAR = C ÷ Total × 100 · HHPAR = PC ÷ Total × 100 · Missed rate = M ÷ Total × 100'],[`Prepared on ${dLab(today())} ${today().slice(0,4)} from the Hand Hygiene Audit app`]);
+  const ws=sheet(X,rows,{cols:[13,9,10,10,10,10,10,9],merges:[{s:{r:0,c:0},e:{r:0,c:7}},{s:{r:1,c:0},e:{r:1,c:7}},...sec.map(r=>({s:{r,c:0},e:{r,c:7}}))]});
+  styl(X,ws,1,1,0,0,{font:{bold:true,sz:12}});fmtT(X,ws,3,last,8,{title:0,pct:[3,5,7],total:true,hh:72,hs:9});
+  for(const r of sec)styl(X,ws,r,r,0,7,{font:{bold:true},fill:{fgColor:{rgb:'F4F7F8'}},alignment:{horizontal:'left'}});
+  if(multi)for(const r of sub)styl(X,ws,r,r,0,7,{font:{bold:true},fill:{fgColor:{rgb:'EEF2F3'}}});
+  if(multi)styl(X,ws,last,last,0,7,{fill:{fgColor:{rgb:'DFF1F2'}}});return{ws,tot:last+1,sub:sx}}
+const GF={Ward:['ward-wise','WARD-WISE','WARDS'],ICU:['ICU-wise','ICU-WISE','ICUs'],Other:['other areas','OTHER AREAS','AREAS']};
+async function xWrep(gp){const R=repData();if(R.loading)return toast('Still loading some months. Try again in a moment.');if(!R.wards.length)return toast('No data for this period');
+  const gs=gp==='all'?GK.filter(g=>R.G[g].length):[gp];if(gp!=='all'&&!R.G[gp].length)return toast(`No ${GF[gp][0]} data for this period`);const X=await getX();if(!X)return;
+  const per=perLab(R.ms),P=per.toUpperCase(),wb=X.utils.book_new();
+  if(gp==='all')X.utils.book_append_sheet(wb,repSheet(X,R,'HAND HYGIENE COMPLIANCE: WARDS AND ICUs · '+P,gs,'WARDS / ICUs').ws,'ALL AREAS');
+  else X.utils.book_append_sheet(wb,repSheet(X,R,`HAND HYGIENE COMPLIANCE: ${GF[gp][1]} · ${P}`,[gp],GF[gp][2]).ws,GF[gp][1]);
+  if(R.used.length>1){const mr=[[`MONTH-WISE TOTALS${gp==='all'?'':' FOR '+GF[gp][2]} · ${P}`],['Month',...RH.slice(1)]];
+    R.used.forEach((m,i)=>{const a=blank();for(const[w,v]of Object.entries(agg(m).W))if(gp==='all'||typeOf(w)===gp)merge(a,v);const n=n3(a),r=i+3;mr.push([mLab(m),Fm(n,`C${r}+E${r}+G${r}`),a.C,Fm(pc(a.C,n),RF('C',r)),a.PC,Fm(pc(a.PC,n),RF('E',r)),a.M,Fm(pc(a.M,n),RF('G',r))])});
+    const ms=sheet(X,mr,{cols:[14,9,10,10,10,10,10,9]});fmtT(X,ms,1,mr.length-1,8,{title:0,pct:[3,5,7],hh:72,hs:9});X.utils.book_append_sheet(wb,ms,'MONTH TOTALS')}
+  await saveX(X,wb,gp==='all'?`HH compliance wards and ICUs ${per}.xlsx`:`HH compliance ${GF[gp][0]} ${per}.xlsx`)}
+function tsvRep(){const R=repData(),gs=repGroups(R);if(!gs.length)return'';const multi=gs.length>1,L=[[S.rg==='ICU'?'ICUs':'WARDS',...RH.slice(1)].join('\t')];const ln=(w,a)=>{const n=n3(a);return[w,n,a.C,f2(pc(a.C,n)),a.PC,f2(pc(a.PC,n)),a.M,f2(pc(a.M,n))].join('\t')};
+  for(const g of gs){if(multi)L.push(GT[g]);for(const w of R.G[g])L.push(ln(w,R.W[w]));L.push(ln(multi?(g==='Other'?'OTHERS':GT[g])+' TOTAL':'TOTAL',R.sum(R.G[g])))}if(multi)L.push(ln('GRAND TOTAL',R.T));return L.join('\n')}
+async function xReport(m){if(!okM(m))return;if(S.months.has(m)&&!S.got[m]){toast('Loading '+mLab(m)+'…');await need(m)}
+  const g=agg(m),T=g.T,n=n3(T);if(!n)return toast('No data for '+mLab(m));const X=await getX();if(!X)return;toast('Preparing the '+mLab(m)+' report…');
+  const R=repFor([m]),forms=g.fs.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.at).localeCompare(String(b.at)));
+  const up=MN[+m.slice(5)-1].toUpperCase()+' '+m.slice(0,4),pure=forms.length>0&&!g.h,dm=desMap();let last=3;const wb=X.utils.book_new(),sheets=[];
+  let raw=null;if(forms.length){const rows=[[up+' · HAND HYGIENE RAW DATA'],['Sr.No.','WARD','DESIGNATION','HH MOMENT','HH OBSERVED','ACTION','GLOVE','FORM NO.','DATE','AUDITOR','AREA TYPE','FORM STATUS']];let sr=0;
+    forms.forEach((f,fi)=>{for(const o of arr(f.obs))rows.push([++sr,String(f.ward),o.d||'',+o.m||'',o.o||'',o.a||'',o.g||'',fi+1,o.t||f.date,f.aud||'',GT[typeOf(String(f.ward))],f.status==='open'?'Not finished':'Complete'])});last=Math.max(rows.length,3);
+    raw=sheet(X,rows,{cols:[7,11,13,11,13,8,7,9,11,18,12,13],merges:[{s:{r:0,c:0},e:{r:0,c:11}}]});fmtT(X,raw,1,rows.length-1,12,{title:0,hh:30})}
+  const lk=pure?last:0,gs=GK.filter(k=>R.G[k].length);
+  for(const k of gs)sheets.push([GF[k][1],repSheet(X,R,`HAND HYGIENE COMPLIANCE: ${GF[k][1]} · ${up}`,[k],GF[k][2],lk).ws]);
+  const all=repSheet(X,R,'HAND HYGIENE COMPLIANCE: WARDS AND ICUs · '+up,gs,'WARDS / ICUs',lk);sheets.push(['ALL AREAS',all.ws]);
+  const dk=Object.keys(T.d).filter(k=>k!=='?').sort((a,b)=>S.cfg.des.findIndex(x=>x[0]===a)-S.cfg.des.findIndex(x=>x[0]===b));
+  const dr=sumSheet(X,up+' · BY DESIGNATION',dk,'DESIGNATION','C',k=>T.d[k],pure,last,k=>`"${k}"`);dr.push([],['Codes: '+S.cfg.des.map(([k,l])=>k+' = '+l).join(', ')]);
+  const dsh=sheet(X,dr,{cols:[14,11,13,12,13,12,12,11]});fmtT(X,dsh,1,dk.length+2,8,{title:0,pct:[3,5,7],total:true,hh:72,hs:9});sheets.push(['BY DESIGNATION',dsh]);
+  const mk=[1,2,3,4,5].filter(i=>T.m[i]);const mr=sumSheet(X,up+' · BY HH MOMENT',mk,'HH MOMENT','D',k=>T.m[k],pure,last,k=>String(k));mr.push([],...MOM.map((l,i)=>[`Moment ${i+1} = ${l}`]));
+  const msh=sheet(X,mr,{cols:[14,11,13,12,13,12,12,11]});fmtT(X,msh,1,mk.length+2,8,{title:0,pct:[3,5,7],total:true,hh:72,hs:9});sheets.push(['BY MOMENT',msh]);
+  const rng=c=>`'HH DATA'!$${c}$3:$${c}$${last}`,done=T.R+T.W,gl=T.GP+T.GN;
+  const pr=[[up+' · ACTION AND GLOVE'],['Item','Count','% of HH done (C+PC)'],['Hand rub (R)',pure?Fm(T.R,`COUNTIFS(${rng('F')},"R")`):T.R,Fm(pc(T.R,done),'IF(B3+B4=0,0,ROUND(B3/(B3+B4)*100,2))')],['Hand wash (W)',pure?Fm(T.W,`COUNTIFS(${rng('F')},"W")`):T.W,Fm(pc(T.W,done),'IF(B3+B4=0,0,ROUND(B4/(B3+B4)*100,2))')],['Glove P',pure?Fm(T.GP,`COUNTIFS(${rng('G')},"P")`):T.GP,Fm(pc(T.GP,gl),'IF(B5+B6=0,0,ROUND(B5/(B5+B6)*100,2))')],['Glove N',pure?Fm(T.GN,`COUNTIFS(${rng('G')},"N")`):T.GN,Fm(pc(T.GN,gl),'IF(B5+B6=0,0,ROUND(B6/(B5+B6)*100,2))')]];
+  const psh=sheet(X,pr,{cols:[18,10,20]});fmtT(X,psh,1,5,3,{title:0,pct:[2],hh:30});sheets.push(['ACTION GLOVE',psh]);
+  // summary
+  const pmo=shiftM(m,-1),pg=agg(pmo),PT=pg.T,pn=n3(PT),A=`'ALL AREAS'!`,t=all.tot,plab=mLab(pmo);
+  const prev=k=>pn?r2(pc(PT[k],pn)):'—',ch=(row)=>pn?{t:'n',v:0,f:`ROUND(B${row}-C${row},2)`}:'';
+  const sr=[[S.cfg.hosp.toUpperCase()],['MONTHLY HAND HYGIENE AUDIT REPORT · '+up],[`${forms.length?N(forms.length)+' audit forms':'Old Excel totals'}${forms.length&&g.h?' + old Excel totals':''} · prepared ${dLab(today())} ${today().slice(0,4)}`],[],
+    ['Indicator',mLab(m),plab,'Change (points)'],
+    ['Total opportunities observed',Fm(n,`${A}B${t}`),pn||'—',''],
+    ['Complete adherence, HHCAR (%)',Fm(pc(T.C,n),`${A}D${t}`),prev('C'),ch(7)],
+    ['Partial adherence, HHPAR (%)',Fm(pc(T.PC,n),`${A}F${t}`),prev('PC'),ch(8)],
+    ['Missed opportunity rate (%)',Fm(pc(T.M,n),`${A}H${t}`),prev('M'),ch(9)],[],
+    ['Area','Observed','HHCAR (%)','HHPAR (%)','Missed rate (%)']];
+  const a0=sr.length;for(const k of gs){const r=all.sub[k],a=R.sum(R.G[k]),q=n3(a);sr.push([k==='Ward'?'Wards':k==='ICU'?'ICUs':'Other areas',Fm(q,`${A}B${r}`),Fm(pc(a.C,q),`${A}D${r}`),Fm(pc(a.PC,q),`${A}F${r}`),Fm(pc(a.M,q),`${A}H${r}`)])}const a1=sr.length-1;
+  const big=R.wards.filter(w=>n3(R.W[w])>=25).map(w=>[w,n3(R.W[w]),r2(pc(R.W[w].C,n3(R.W[w]))),r2(pc(R.W[w].M,n3(R.W[w])))]).sort((x,y)=>x[2]-y[2]);
+  sr.push([],['Lowest complete adherence (areas with 25 or more observations)']);const l0=sr.length;sr.push(['Ward / ICU','Observed','HHCAR (%)','Missed rate (%)']);big.slice(0,5).forEach(x=>sr.push(x));const l1=sr.length-1;
+  sr.push([],['Highest complete adherence']);const h0=sr.length;sr.push(['Ward / ICU','Observed','HHCAR (%)','Missed rate (%)']);big.slice(-3).reverse().forEach(x=>sr.push(x));const h1=sr.length-1;
+  const miss=S.cfg.wards.filter(w=>!R.W[w]||!n3(R.W[w]));sr.push([],['Not audited this month: '+(miss.length?miss.join(', '):'none')],[],['HHCAR = C ÷ Total × 100 · HHPAR = PC ÷ Total × 100 · Missed rate = M ÷ Total × 100'],['Figures in this sheet are linked by formula to the ALL AREAS sheet'+(pure?', which counts the rows in HH DATA.':'.')]);
+  const ssh=sheet(X,sr,{cols:[31,12,12,12,12],merges:[{s:{r:0,c:0},e:{r:0,c:4}},{s:{r:1,c:0},e:{r:1,c:4}},{s:{r:2,c:0},e:{r:2,c:4}}]});
+  styl(X,ssh,0,0,0,0,{font:{bold:true,sz:13}});styl(X,ssh,1,1,0,0,{font:{bold:true,sz:13,color:{rgb:'00505B'}}});styl(X,ssh,2,2,0,0,{font:{italic:true,color:{rgb:'566770'}}});
+  fmtT(X,ssh,4,8,4,{pct:[],hh:22});for(let r=6;r<=8;r++)styl(X,ssh,r,r,1,3,{numFmt:'0.00'});styl(X,ssh,5,5,0,3,{font:{bold:true}});
+  fmtT(X,ssh,a0-1,a1,5,{pct:[2,3,4],hh:22});fmtT(X,ssh,l0,l1,4,{pct:[2,3],hh:22});fmtT(X,ssh,h0,h1,4,{pct:[2,3],hh:22});styl(X,ssh,l0-1,l0-1,0,0,{font:{bold:true}});styl(X,ssh,h0-1,h0-1,0,0,{font:{bold:true}});
+  X.utils.book_append_sheet(wb,ssh,'SUMMARY');for(const[nm,ws]of sheets)X.utils.book_append_sheet(wb,ws,nm);if(raw)X.utils.book_append_sheet(wb,raw,'HH DATA');
+  await saveX(X,wb,`Hand hygiene monthly report ${mLab(m)}.xlsx`)}
+async function xAll(){const ms=known();if(!ms.length)return toast('No data yet');toast('Preparing all months…');await Promise.all(ms.filter(x=>S.months.has(x)).map(need));const X=await getX();if(!X)return;
+  const A=ms.map(m=>{const g=agg(m);return{m,W:g.W,T:tot(g.W),src:[g.fs.length?'App':'',g.h?'Old Excel':''].filter(Boolean).join(' + ')}}).filter(z=>n3(z.T));
+  const tr=[['HAND HYGIENE TREND BY MONTH'],['Month','Total opportunities observed','Complete (C)','HHCAR (%)','Partial (PC)','HHPAR (%)','Missed (M)','Missed rate (%)','Source']];
+  A.forEach((z,i)=>{const r=i+3;tr.push([mLab(z.m),Fm(n3(z.T),`C${r}+E${r}+G${r}`),z.T.C,Fm(pc(z.T.C,n3(z.T)),`IF(B${r}=0,0,ROUND(C${r}/B${r}*100,2))`),z.T.PC,Fm(pc(z.T.PC,n3(z.T)),`IF(B${r}=0,0,ROUND(E${r}/B${r}*100,2))`),z.T.M,Fm(pc(z.T.M,n3(z.T)),`IF(B${r}=0,0,ROUND(G${r}/B${r}*100,2))`),z.src])});
+  const wb=X.utils.book_new();X.utils.book_append_sheet(wb,sheet(X,tr,{cols:[16,14,12,11,12,11,12,12,18]}),'TREND');
+  const wk=[...new Set(A.flatMap(z=>Object.keys(z.W).filter(w=>n3(z.W[w]))))].sort(wSort);
+  for(const[k,name]of[['C','HHCAR BY WARD'],['M','MISSED BY WARD']]){const rows=[[(k==='C'?'COMPLETE ADHERENCE (HHCAR %)':'MISSED OPPORTUNITIES (%)')+' BY WARD AND MONTH'],['WARD',...A.map(z=>mShort(z.m))]];for(const w of wk)rows.push([w,...A.map(z=>{const a=z.W[w];return a&&n3(a)?r2(pc(a[k],n3(a))):''})]);X.utils.book_append_sheet(wb,sheet(X,rows,{cols:[12,...A.map(()=>9)]}),name)}
+  await saveX(X,wb,'Hand hygiene all months.xlsx')}
+function tRowsFor(t){return[['ALL INDIA INSTITUTE OF MEDICAL SCIENCES – NAGPUR'],['Hospital Infection Control Committee'],[],['Title:',t.title||''],['Trainer Name:',t.trainer||''],['Date & Time:',`${dLab(t.date)} ${t.date?t.date.slice(0,4):''}${t.time?', '+t.time:''}`],['Ward / Venue:',t.venue||''],[],['Sr. No.','Name of the Staff','Designation','Department','Signature'],...arr(t.people).map((p,i)=>[i+1,p.n||'',p.d||'',p.dep||'',''])]}
+async function xTone(id){const t=S.train.find(x=>x.id===id);if(!t)return;const X=await getX();if(!X)return;const wb=X.utils.book_new();
+  X.utils.book_append_sheet(wb,sheet(X,tRowsFor(t),{cols:[14,28,20,18,18],merges:[{s:{r:0,c:0},e:{r:0,c:4}},{s:{r:1,c:0},e:{r:1,c:4}}]}),'Attendance');
+  await saveX(X,wb,`Training ${t.date||''} ${String(t.title||'').replace(/[^A-Za-z0-9 _.-]/g,'').slice(0,40)}.xlsx`)}
+async function xTmonth(){const L=S.train.slice().sort((a,b)=>String(a.date+a.time).localeCompare(String(b.date+b.time)));if(!L.length)return toast('No sessions this month');const X=await getX();if(!X)return;const wb=X.utils.book_new();
+  const s=[['TRAINING SESSIONS – '+mLab(S.month).toUpperCase()],['Sr. No.','Date','Time','Title','Trainer','Ward / Venue','Staff present']];L.forEach((t,i)=>s.push([i+1,t.date,t.time||'',t.title||'',t.trainer||'',t.venue||'',arr(t.people).length]));s.push(['','','','','','TOTAL',{t:'n',v:L.reduce((a,t)=>a+arr(t.people).length,0),f:`SUM(G3:G${L.length+2})`}]);
+  const a=[['ATTENDANCE – '+mLab(S.month).toUpperCase()],['Date','Title','Trainer','Sr. No.','Name of the Staff','Designation','Department']];for(const t of L)arr(t.people).forEach((p,i)=>a.push([t.date,t.title||'',t.trainer||'',i+1,p.n||'',p.d||'',p.dep||'']));
+  X.utils.book_append_sheet(wb,sheet(X,s,{cols:[7,11,7,34,18,16,12]}),'Sessions');X.utils.book_append_sheet(wb,sheet(X,a,{cols:[11,30,18,7,26,18,16]}),'Attendance');
+  await saveX(X,wb,`Training ${mLab(S.month)}.xlsx`)}
+function summary(m=S.month){const{W,fs}=agg(m),T=tot(W),n=n3(T);if(!n)return'';const ws=Object.keys(W).filter(w=>n3(W[w])>=25).map(w=>[w,pc(W[w].C,n3(W[w]))]).sort((a,b)=>a[1]-b[1]);
+  const L=[`Hand hygiene audit – ${mLab(m)}`,S.cfg.hosp,'',`Opportunities observed: ${N(n)}${fs.length?` (${fs.length} forms)`:''}`,`Complete adherence (HHCAR): ${P1(pc(T.C,n))}`,`Partial adherence (HHPAR): ${P1(pc(T.PC,n))}`,`Missed: ${P1(pc(T.M,n))}`,`Hand rub: ${P1(pc(T.R,T.R+T.W))} of hand hygiene done`];
+  if(ws.length>3){L.push('','Lowest complete adherence:');ws.slice(0,3).forEach(([w,v])=>L.push(`  ${w}: ${P1(v)}`));L.push('Highest complete adherence:');ws.slice(-3).reverse().forEach(([w,v])=>L.push(`  ${w}: ${P1(v)}`))}
+  const miss=S.cfg.wards.filter(w=>!W[w]||!n3(W[w]));if(miss.length)L.push('',`Not audited: ${miss.join(', ')}`);return L.join('\n')}
+
+/* ---------- monthly report (in the app) ---------- */
+const SH=['Observed','C','HHCAR %','PC','HHPAR %','M','Missed %'];
+function rptMonths(){const pm=shiftM(curM(),-1),ms=known().filter(m=>m<=curM()).reverse();if(!ms.includes(curM())&&(S.live[curM()]||[]).length)ms.unshift(curM());return{ms,pm}}
+function rMonthly(){const{ms,pm}=rptMonths();if(!S.rm||!okM(S.rm))S.rm=ms.includes(pm)?pm:(ms[0]||curM());const m=S.rm;
+  const sel=$('#mSel');if(document.activeElement!==sel){const opts=ms.includes(m)?ms:[m,...ms];sel.innerHTML=opts.map(x=>`<option value="${x}"${x===m?' selected':''}>${esc(mLab(x))}${x===curM()?' (running)':''}</option>`).join('')}
+  $('#mXl').dataset.m=m;$('#mT').textContent='Monthly report · '+mLab(m);
+  if(S.months.has(m))need(m);const loading=S.months.has(m)&&S.got[m]!==true;
+  const g=agg(m),T=g.T,n=n3(T);
+  if(!n){$('#mSub').textContent=loading||!S.loaded?'Loading…':'No audits for this month yet.';$('#mBody').innerHTML='';return}
+  const R=repFor([m]),pmo=shiftM(m,-1);if(S.months.has(pmo))need(pmo);const PT=agg(pmo).T,pn=n3(PT);
+  const done=g.fs.filter(f=>f.status!=='open').length,open=g.fs.length-done;
+  $('#mSub').textContent=(m===curM()?`Month still running: figures up to ${dLab(today())}`:'Complete month')+' · '+[g.fs.length?`${N(g.fs.length)} forms (${N(done)} complete${open?`, ${N(open)} not finished`:''})`:'',g.h?'totals from the old Excel':''].filter(Boolean).join(' + ');
+  const pv=(k)=>pn?pc(PT[k],pn):null,chg=(v,p,badUp)=>{if(p==null)return'<td>—</td>';const d=v-p;if(Math.abs(d)<.005)return'<td>0.00</td>';const bad=badUp?d>0:d<0;return`<td class="${bad?'lo':'up'}">${d>0?'▲':'▼'} ${Math.abs(d).toFixed(2)}</td>`};
+  const key=`<div class="scroll"><table class="xl rk"><thead><tr><th>Indicator</th><th>${esc(mShort(m))}</th><th>${esc(mShort(pmo))}</th><th>Change</th></tr></thead><tbody>
+    <tr><td><b>Total opportunities observed</b></td><td>${N(n)}</td><td>${pn?N(pn):'—'}</td><td></td></tr>
+    <tr><td><b>Complete adherence, HHCAR</b></td><td><b>${f2(pc(T.C,n))}</b></td><td>${pn?f2(pv('C')):'—'}</td>${chg(pc(T.C,n),pv('C'),false)}</tr>
+    <tr><td><b>Partial adherence, HHPAR</b></td><td><b>${f2(pc(T.PC,n))}</b></td><td>${pn?f2(pv('PC')):'—'}</td>${chg(pc(T.PC,n),pv('PC'),true)}</tr>
+    <tr><td><b>Missed opportunity rate</b></td><td><b>${f2(pc(T.M,n))}</b></td><td>${pn?f2(pv('M')):'—'}</td>${chg(pc(T.M,n),pv('M'),true)}</tr></tbody></table></div>`;
+  const tr=(lab,a,cls)=>{const k=n3(a);return`<tr${cls?` class="${cls}"`:''}><td><b>${esc(lab)}</b></td><td>${N(k)}</td><td>${N(a.C)}</td><td>${f2(pc(a.C,k))}</td><td>${N(a.PC)}</td><td>${f2(pc(a.PC,k))}</td><td>${N(a.M)}</td><td>${f2(pc(a.M,k))}</td></tr>`};
+  const tbl=(first,keys,tot)=>`<div class="scroll"><table class="xl"><thead><tr><th>${first}</th>${SH.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${keys.map(w=>tr(w,R.W[w])).join('')}${tr('TOTAL',tot,'tot')}</tbody></table></div>`;
+  const grp=GK.filter(k=>R.G[k].length),gl={Ward:'Wards',ICU:'ICUs',Other:'Other areas'};
+  const areas=`<div class="scroll"><table class="xl"><thead><tr><th>Area</th>${SH.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${grp.map(k=>tr(gl[k],R.sum(R.G[k]))).join('')}${tr('ALL AREAS',T,'tot')}</tbody></table></div>`;
+  const dm=desMap(),small=(first,rows)=>`<div class="scroll"><table class="xl"><thead><tr><th>${first}</th><th>Observed</th><th>HHCAR %</th><th>HHPAR %</th><th>Missed %</th></tr></thead><tbody>${rows.map(([l,v])=>{const k=v[0]+v[1]+v[2];return`<tr><td><b>${esc(l)}</b></td><td>${N(k)}</td><td>${f2(pc(v[0],k))}</td><td>${f2(pc(v[1],k))}</td><td>${f2(pc(v[2],k))}</td></tr>`}).join('')}</tbody></table></div>`;
+  const des=Object.entries(T.d).filter(([k,v])=>k!=='?'&&v[0]+v[1]+v[2]).sort((a,b)=>S.cfg.des.findIndex(x=>x[0]===a[0])-S.cfg.des.findIndex(x=>x[0]===b[0])).map(([k,v])=>[k+' · '+(dm[k]||k),v]);
+  const mom=[1,2,3,4,5].filter(i=>T.m[i]).map(i=>[i+' · '+MOM[i-1],T.m[i]]);
+  const big=R.wards.filter(w=>n3(R.W[w])>=25).map(w=>[w,R.W[w]]).sort((a,b)=>pc(a[1].C,n3(a[1]))-pc(b[1].C,n3(b[1])));
+  const rank=list=>`<div class="scroll"><table class="xl"><thead><tr><th>Ward / ICU</th><th>Observed</th><th>HHCAR %</th><th>Missed %</th></tr></thead><tbody>${list.map(([w,a])=>`<tr><td><b>${esc(w)}</b></td><td>${N(n3(a))}</td><td>${f2(pc(a.C,n3(a)))}</td><td>${f2(pc(a.M,n3(a)))}</td></tr>`).join('')}</tbody></table></div>`;
+  const dn=T.R+T.W,gn=T.GP+T.GN;
+  const au={};for(const f of g.fs){const k=f.aud||'Not written',a=au[k]||(au[k]={f:0,d:0,o:0});a.f++;if(f.status!=='open')a.d++;a.o+=arr(f.obs).length}
+  const miss=S.cfg.wards.filter(w=>!R.W[w]||!n3(R.W[w]));
+  $('#mBody').innerHTML=`<h2>1. Key figures</h2>${key}
+    <h2>2. Wards, ICUs and other areas</h2>${areas}
+    ${R.G.Ward.length?`<h2>3. Ward-wise compliance</h2>${tbl('Ward',R.G.Ward,R.sum(R.G.Ward))}`:''}
+    ${R.G.ICU.length?`<h2>4. ICU-wise compliance</h2>${tbl('ICU',R.G.ICU,R.sum(R.G.ICU))}`:''}
+    ${R.G.Other.length?`<h2>5. Other areas</h2>${tbl('Area',R.G.Other,R.sum(R.G.Other))}`:''}
+    <h2>6. Lowest and highest complete adherence</h2><p class="fine">Areas with 25 or more observations.</p><div class="two"><div><div class="lab">Lowest 5</div>${rank(big.slice(0,5))}</div><div><div class="lab">Highest 3</div>${rank(big.slice(-3).reverse())}</div></div>
+    <h2>7. By designation</h2>${small('Designation',des)}
+    <h2>8. By HH moment</h2>${small('HH moment',mom)}
+    <h2>9. Action and gloves</h2><div class="scroll"><table class="xl"><thead><tr><th>Item</th><th>Count</th><th>% of HH done (C+PC)</th></tr></thead><tbody><tr><td><b>Hand rub (R)</b></td><td>${N(T.R)}</td><td>${f2(pc(T.R,dn))}</td></tr><tr><td><b>Hand wash (W)</b></td><td>${N(T.W)}</td><td>${f2(pc(T.W,dn))}</td></tr><tr><td><b>Glove P</b></td><td>${N(T.GP)}</td><td>${f2(pc(T.GP,gn))}</td></tr><tr><td><b>Glove N</b></td><td>${N(T.GN)}</td><td>${f2(pc(T.GN,gn))}</td></tr></tbody></table></div>
+    ${Object.keys(au).length?`<h2>10. Auditors</h2><div class="scroll"><table class="xl"><thead><tr><th>Auditor</th><th>Forms</th><th>Complete forms</th><th>Observations</th></tr></thead><tbody>${Object.entries(au).sort((a,b)=>b[1].o-a[1].o).map(([k,a])=>`<tr><td><b>${esc(k)}</b></td><td>${a.f}</td><td>${a.d}</td><td>${N(a.o)}</td></tr>`).join('')}</tbody></table></div>`:''}
+    <h2>${Object.keys(au).length?'11':'10'}. Not audited this month</h2>${miss.length?`<div class="chips2">${miss.map(w=>`<span>${esc(w)}</span>`).join('')}</div>`:'<p class="empty">Every ward in Setup was audited.</p>'}
+    <p class="fine" style="margin-top:18px">HHCAR = complete ÷ total observed × 100 · HHPAR = partial ÷ total × 100 · Missed rate = missed ÷ total × 100. Prepared ${esc(dLab(today()))} ${today().slice(0,4)}.</p>`}
+
+/* ---------- routing and events ---------- */
+const VIEWS=['audit','dashboard','monthly','report','forms','training','setup'];
+function render(){$('#month').value=S.month;$('#hosp').textContent=S.cfg.hosp;try{({audit:rAudit,dashboard:rDash,monthly:rMonthly,report:rReport,forms:rForms,training:rTrain,setup:rSetup})[S.view]()}catch(e){console.error(e)}}
+function route(){const h=location.hash.slice(1);S.view=VIEWS.includes(h)?h:'audit';for(const s of $$('.view'))s.hidden=s.id!=='v-'+S.view;for(const a of $$('#tabs a'))a.setAttribute('aria-current',a.getAttribute('href')==='#'+S.view?'page':'false');render();scrollTo(0,0)}
+addEventListener('hashchange',route);
+function setMonth(m){if(!okM(m)||m===S.month)return;if(S.live[S.month])S.got[S.month]=true;S.month=m;S.rf=S.rt=m;S.train=[];S.fw='';S.fa='';subMonth();render()}
+$('#month').addEventListener('change',e=>setMonth(e.target.value));
+$('#mPrev').addEventListener('click',()=>setMonth(shiftM(S.month,-1)));$('#mNext').addEventListener('click',()=>setMonth(shiftM(S.month,1)));
+$('#sortW').addEventListener('change',e=>{S.sort=e.target.value;rDash()});
+$('#rFrom').addEventListener('change',e=>{if(okM(e.target.value)){S.rf=e.target.value;if(S.rt<S.rf)S.rt=S.rf;rReport()}});$('#rTo').addEventListener('change',e=>{if(okM(e.target.value)){S.rt=e.target.value;if(S.rf>S.rt)S.rf=S.rt;rReport()}});
+$('#rThis').addEventListener('click',()=>{S.rf=S.rt=S.month;rReport()});$('#rGrp').addEventListener('change',e=>{S.rg=e.target.value;rReport()});
+$('#fltW').addEventListener('change',e=>{S.fw=e.target.value;rForms()});$('#fltA').addEventListener('change',e=>{S.fa=e.target.value;rForms()});
+$('#fWard').addEventListener('change',pickForm);$('#fAud').addEventListener('change',pickForm);$('#fAud').addEventListener('input',()=>rAudit());$('#fDate').addEventListener('change',()=>{subMonth();pickForm()});
+$('#tRows').addEventListener('input',e=>{const t=e.target;if(t.dataset.p==null)return;const p=S.tp[+t.dataset.p];if(p){p[t.dataset.f]=t.value;tCount()}});
+$('#tRows').addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.dataset.f){e.preventDefault();if(t.dataset.f==='dep'&&+t.dataset.p===S.tp.length-1){S.tp.push({n:'',d:'',dep:''});rRows(S.tp.length-1)}else{const n=t.nextElementSibling;if(n&&n.tagName==='INPUT')n.focus();else{const r=$(`#tRows input[data-p="${+t.dataset.p+1}"]`);if(r)r.focus()}}}});
+$('#tAdd').addEventListener('click',()=>{S.tp.push({n:'',d:'',dep:''});rRows(S.tp.length-1)});
+$('#tCancel').addEventListener('click',tReset);
+$('#tF').addEventListener('submit',async e=>{e.preventDefault();const E=e.currentTarget.elements,date=E.date.value;if(!okD(date))return toast('Pick the date');if(!E.title.value.trim())return toast('Write the title');
+  const people=S.tp.map(p=>({n:p.n.trim().slice(0,60),d:p.d.trim().slice(0,40),dep:p.dep.trim().slice(0,40)})).filter(p=>p.n);if(!people.length)return toast('Add at least one staff name');
+  if(!S.db||!S.write)return toast('Not connected. Not saved.');const b=$('#tSave');b.disabled=true;const m=date.slice(0,7);
+  const body={date,time:E.time.value||'',title:E.title.value.trim().slice(0,120),trainer:E.trainer.value.trim().slice(0,60),venue:E.venue.value.trim().slice(0,60),people,by:S.me||'',at:new Date().toISOString()};
+  try{const col=S.db.collection('months/'+m+'/training');if(S.tEdit&&S.tEdit.m===m)await col.doc(S.tEdit.id).set(body);else{await col.add(body);if(S.tEdit)await S.db.doc('months/'+S.tEdit.m+'/training/'+S.tEdit.id).delete()}
+    toast(`Saved: ${people.length} staff`);tReset();if(m!==S.month)toast(`Saved in ${mLab(m)}. Change the month above to see it.`)}catch(err){fail(err)}finally{b.disabled=!S.write}});
+$('#cfgF').addEventListener('input',()=>{S.cfgDirty=true});
+$('#cfgF').addEventListener('submit',async e=>{e.preventDefault();if(!S.db||!S.write)return toast('Not connected.');const E=e.currentTarget.elements;const lines=v=>[...new Set(v.split('\n').map(s=>s.trim()).filter(Boolean))];
+  const wards=lines(E.wards.value).map(s=>s.toUpperCase().slice(0,40)).slice(0,80);if(!wards.length)return toast('Add at least one ward');
+  const des=lines(E.des.value).map(s=>{const[k,...r]=s.split('=');return{c:k.trim().toUpperCase().slice(0,4),l:(r.join('=').trim()||k.trim()).slice(0,30)}}).filter(x=>x.c).slice(0,8);
+  const t=+E.target.value;
+  try{await S.db.doc('config/main').set({hosp:E.hosp.value.trim().slice(0,120)||DEF.hosp,wards,icu:lines(E.icu.value).map(s=>s.toUpperCase().slice(0,40)).slice(0,60),oth:lines(E.oth.value).map(s=>s.toUpperCase().slice(0,40)).slice(0,60),auditors:lines(E.auds.value).map(s=>s.slice(0,60)).slice(0,30),des:des.length?des:DEF.des.map(([c,l])=>({c,l})),target:t>0&&t<=100?t:null});S.cfgDirty=false;toast('Setup saved')}catch(err){fail(err)}});
+$('#editStop').addEventListener('click',()=>{const w=D.ward,a=D.aud,f=findOpen(entM(),w,a);D=f?fromDoc(f,entM(),false):{...blankD(),ward:w,aud:a};S.slot=null;saveD();fillFields();rAudit()});
+let armT=null;
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.go)setMonth(d.go)
+  else if(d.k){S.sel[d.k]=d.k==='m'?+d.v:d.v;hint('');rAudit()}
+  else if(d.o)record(d.o)
+  else if(d.slot!=null){const i=+d.slot,x=D.obs[i];if(!x)return;if(S.slot===i){S.slot=null;rAudit();return}S.slot=i;S.sel={d:x.d,m:x.m,a:x.a||null,g:x.g||null};rAudit()}
+  else if(b.id==='slotDel'){if(S.slot!=null)dropObs(S.slot)}
+  else if(b.id==='slotNo'){S.slot=null;rAudit()}
+  else if(b.id==='undo'){if(D.obs.length){dropObs(D.obs.length-1);toast('Removed the last observation')}}
+  else if(d.cont){$('#fWard').value=d.cont;pickForm();scrollTo(0,0)}
+  else if(b.id==='clearF'){if(!D.obs.length)return;if(b.dataset.armed){delete b.dataset.armed;b.textContent='Discard form';if(D.id){Q[fPath(D)]=null;saveQ();flush()}const w=D.ward,a=D.aud;D={...blankD(),ward:w,aud:a};S.slot=null;saveD();rAudit();toast('Form discarded')}else{b.dataset.armed='1';b.textContent='Tap again to discard';setTimeout(()=>{if(b.dataset.armed){delete b.dataset.armed;b.textContent='Discard form'}},3000)}}
+  else if(b.id==='finF'){if(!D.obs.length||D.edit)return;if(b.dataset.armed){delete b.dataset.armed;D.status='done';push(D);const w=D.ward,a=D.aud,n=D.obs.length;D={...blankD(),ward:w,aud:a};S.slot=null;saveD();rAudit();toast(`Form closed with ${n} observations. A new blank form has started.`)}else{b.dataset.armed='1';b.textContent=`Tap again to close at ${D.obs.length}`;setTimeout(()=>{if(b.dataset.armed){delete b.dataset.armed;rAudit()}},3500)}}
+  else if(d.del){if(!S.db||!S.write)return;if(b.hasAttribute('data-armed')){b.disabled=true;try{await S.db.doc(d.del).delete();toast('Deleted')}catch(err){b.disabled=false;fail(err)}}else{b.setAttribute('data-armed','');b.textContent='Tap again to delete';setTimeout(()=>{if(b.isConnected&&!b.disabled){b.removeAttribute('data-armed');b.textContent='Delete'}},3000)}}
+  else if(d.edit){const f=(S.live[S.month]||[]).find(x=>x.id===d.edit);if(!f)return;if(D.id&&D.obs.length)push(D);
+    const open=f.status==='open';D=fromDoc(Q['months/'+S.month+'/forms/'+f.id]?{...Q['months/'+S.month+'/forms/'+f.id],id:f.id}:f,S.month,!open);S.slot=null;saveD();if(open&&S.month!==entM())$('#fDate').value=S.month===curM()?today():S.month+'-'+String(new Date(+S.month.slice(0,4),+S.month.slice(5),0).getDate()).padStart(2,'0');fillFields();location.hash='#audit'}
+  else if(d.tedit){const t=S.train.find(x=>x.id===d.tedit);if(!t)return;const E=$('#tF').elements;E.title.value=t.title||'';E.trainer.value=t.trainer||'';E.venue.value=t.venue||'';E.date.value=t.date||'';E.time.value=t.time||'';
+    S.tp=arr(t.people).map(p=>({n:String(p.n||''),d:String(p.d||''),dep:String(p.dep||'')}));if(!S.tp.length)S.tp=[{n:'',d:'',dep:''}];S.tEdit={id:t.id,m:S.month};$('#tCancel').hidden=false;$('#tSave').textContent='Save changes';rRows();scrollTo(0,0)}
+  else if(d.prm!=null){S.tp.splice(+d.prm,1);if(!S.tp.length)S.tp=[{n:'',d:'',dep:''}];rRows()}
+  else if(d.x==='rep')xReport(d.m||S.month)
+  else if(d.x==='all')xAll()
+  else if(d.x==='tone')xTone(d.id)
+  else if(d.x==='tmonth')xTmonth()
+  else if(d.x==='wrep')xWrep(d.g||'all')
+  else if(d.x==='wcopy'){const t=tsvRep(),o=$('#rOut');if(!t)return toast('No data for this period');o.value=t;try{await navigator.clipboard.writeText(t);o.hidden=true;toast('Table copied. Paste it into Excel or WhatsApp.')}catch(err){o.hidden=false;o.focus();o.select();toast('Select the text below and copy it')}}
+  else if(d.x==='mcopy'){const t=summary(S.rm),o=$('#mOut');if(!t)return toast('No data for this month');o.value=t;try{await navigator.clipboard.writeText(t);o.hidden=true;toast('Summary copied. Paste it in WhatsApp.')}catch(err){o.hidden=false;o.focus();o.select();toast('Select the text below and copy it')}}
+  else if(d.x==='copy'){const t=summary(),o=$('#repOut');o.value=t;try{await navigator.clipboard.writeText(t);o.hidden=true;toast('Summary copied. Paste it in WhatsApp.')}catch(err){o.hidden=false;o.focus();o.select();toast('Select the text below and copy it')}}
+});
+
+/* ---------- data ---------- */
+let unT=null,timer=null;
+const ok=s=>{if(s&&s.metadata&&!s.metadata.fromCache&&!S.loaded){S.loaded=true;clearTimeout(timer);note('')}};
+const err=e=>{clearTimeout(timer);S.loaded=true;note(e&&e.code==='revoked'?'The data connection ended.':'The data connection stopped. Close and reopen the app to reconnect.');render()};
+const SUBS={};
+function subForms(m){if(!S.db||SUBS[m]||!okM(m))return;SUBS[m]=S.db.collection('months/'+m+'/forms').onSnapshot(s=>{S.live[m]=s.docs.map(d=>({...d.data(),id:d.id}));S.got[m]=true;ok(s);if(m===entM())adopt();render()},err)}
+function subMonth(){if(!S.db)return;const keep=new Set([curM(),S.month,entM()]);for(const m of Object.keys(SUBS))if(!keep.has(m)){SUBS[m]();delete SUBS[m]}for(const m of keep)subForms(m);
+  if(unT)unT();const m=S.month;unT=S.db.collection('months/'+m+'/training').onSnapshot(s=>{if(m!==S.month)return;S.train=s.docs.map(d=>({...d.data(),id:d.id}));ok(s);if(S.view==='training')rTrain()},err)}
+
+$('#month').value=S.month;applyCfg(null);fillFields();tReset();route();
+function startData(db){S.db=db;setWrite(true);
+  if(D.obs.length&&!D.id){const od=okD(D.date)?D.date:today();D.id=nid();D.m0=od.slice(0,7);D.date=od;D.at=new Date().toISOString();D.status='open';D.obs=D.obs.map(x=>({...cl(x),t:x.t||od}));push(D);saveD()}
+  flush();
+  timer=setTimeout(()=>{if(!S.loaded){S.loaded=true;note("Can't reach the shared data yet. Check the internet; what you see may be out of date.");render()}},10000);
+  db.doc('config/main').onSnapshot(s=>{applyCfg(s.exists?s.data():null);ok(s);render()},err);
+  db.collection('hist').onSnapshot(s=>{const h={};for(const d of s.docs){const x=d.data();if(x&&x.w)h[d.id]=x}S.hist=h;ok(s);$('#impBox').hidden=!!Object.keys(h).length||s.metadata.fromCache;if(S.view!=='audit'&&S.view!=='training')render()},err);
+  db.collection('months').onSnapshot(s=>{for(const d of s.docs)if(okM(d.id))S.months.add(d.id);ok(s);if(S.view==='dashboard'||S.view==='report'||S.view==='monthly')render()},err);
+  subMonth()}
+function showLogin(on){$('#login').hidden=!on;$('#acctB').hidden=on;if(on){const e=$('#lF').elements.email;if(!e.value)e.focus()}}
+const authMsg=e=>{const c=String(e&&e.code||'');return c.includes('invalid-credential')||c.includes('wrong-password')||c.includes('user-not-found')||c.includes('invalid-email')?'Wrong email or password.':c.includes('too-many-requests')?'Too many tries. Wait a few minutes and try again.':c.includes('network')?'No internet. Connect and try again.':'Could not sign in. Try again.'};
+(()=>{const cfg=window.FIREBASE_CONFIG||{};
+  if(!window.firebase||!cfg.apiKey||/PASTE/.test(String(cfg.apiKey))){S.loaded=true;setWrite(false);note('Setup needed: the Firebase settings have not been added to this app yet.');render();return}
+  firebase.initializeApp(cfg);const auth=firebase.auth(),db=firebase.firestore();
+  try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+  $('#lF').addEventListener('submit',async e=>{e.preventDefault();const E=e.currentTarget.elements,b=$('#lBtn');$('#lErr').textContent='';b.disabled=true;b.textContent='Signing in…';
+    try{await auth.signInWithEmailAndPassword(E.email.value.trim(),E.pw.value)}catch(err){$('#lErr').textContent=authMsg(err)}finally{b.disabled=false;b.textContent='Sign in'}});
+  $('#lReset').addEventListener('click',async()=>{const em=$('#lF').elements.email.value.trim();if(!em){$('#lErr').textContent='Type your email first.';return}try{await auth.sendPasswordResetEmail(em);$('#lErr').textContent='Reset email sent. Check your inbox.'}catch(err){$('#lErr').textContent=authMsg(err)}});
+  $('#signOut').addEventListener('click',async()=>{if(Object.keys(Q).length&&!confirmOut())return;await auth.signOut();location.reload()});
+  $('#acctB').addEventListener('click',()=>{location.hash='#setup'});
+  auth.onAuthStateChanged(u=>{if(!u){showLogin(true);return}showLogin(false);S.me=u.uid;$('#acctB').textContent=u.email||'Signed in';$('#whoami').textContent='Signed in as '+(u.email||'');if(!S.db)startData(db)});
+  $('#impB').addEventListener('click',async()=>{const b=$('#impB');b.disabled=true;b.textContent='Loading…';
+    try{const h=await (await fetch('data/hist.json')).json();for(const[m,doc]of Object.entries(h)){if(!S.hist[m])await db.doc('hist/'+m).set(doc)}
+      const c=await db.doc('config/main').get();if(!c.exists)await db.doc('config/main').set({hosp:DEF.hosp,wards:DEF.wards,icu:DEF.icu,oth:DEF.oth,auditors:[],des:DEF.des.map(([c,l])=>({c,l})),target:null});
+      toast('Old Excel data loaded: '+Object.keys(h).length+' months')}catch(e){fail(e)}finally{b.disabled=false;b.textContent='Load old Excel data'}});
+})();
+let outArm=0;function confirmOut(){if(Date.now()-outArm<4000)return true;outArm=Date.now();toast(Object.keys(Q).length+' changes are not sent yet. Tap Sign out again to sign out anyway.');return false}
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!isNative())addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>

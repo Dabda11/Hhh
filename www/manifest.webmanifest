@@ -1,0 +1,16 @@
+{
+  "name": "Hand Hygiene Audit",
+  "short_name": "HH Audit",
+  "description": "Hand hygiene audits, ward and ICU compliance sheets and monthly reports for the infection control team.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#00505b",
+  "theme_color": "#00505b",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
